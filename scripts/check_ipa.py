@@ -46,6 +46,12 @@ def main() -> None:
             raise SystemExit(
                 f"expected two release food databases (at least {MIN_FOOD_DB_BYTES} bytes), found {len(sqlites)} totaling {total}"
             )
+        icon_files = [path for path in app.rglob("*") if path.is_file() and "appicon" in path.name.lower()]
+        car = app / "Assets.car"
+        car_has_icon = car.is_file() and b"AppIcon" in car.read_bytes()
+        if not icon_files and not car_has_icon:
+            raise SystemExit("AppIcon is missing from Payload/RepUno.app")
+        print("app_icon_files", [str(path.relative_to(app)) for path in icon_files] or ["Assets.car:AppIcon"])
         print("ipa check ok")
 
 

@@ -4,13 +4,13 @@
     "slug": "repuno",
     "version": "1.0.0",
     "orientation": "portrait",
-    "icon": "./assets/images/icon.png",
+    "icon": "./assets/icon.png",
     "scheme": "repuno",
     "userInterfaceStyle": "dark",
     "ios": {
       "bundleIdentifier": "com.iunrealcoding.repuno",
       "supportsTablet": true,
-      "icon": "./assets/expo.icon",
+      "icon": "./assets/icon.png",
       "infoPlist": {
         "CADisableMinimumFrameDurationOnPhone": true,
         "ITSAppUsesNonExemptEncryption": false
@@ -36,8 +36,8 @@
         "expo-splash-screen",
         {
           "backgroundColor": "#000000",
-          "image": "./assets/images/splash-icon.png",
-          "imageWidth": 76
+          "image": "./assets/icon.png",
+          "imageWidth": 220
         }
       ],
       "expo-sqlite",
