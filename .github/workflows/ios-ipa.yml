@@ -1,4 +1,5 @@
 name: Unsigned iOS IPA
+# Push to main starts this build. The Actions token cannot dispatch workflows.
 
 on:
   workflow_dispatch:
