@@ -42,6 +42,10 @@ example
 /ios
 /android
 
+# Python
+__pycache__/
+*.py[cod]
+
 # food databases are published as GitHub Release assets, not committed
 assets/food/*.sqlite
 assets/food/*.gz
