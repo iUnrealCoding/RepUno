@@ -1,10 +1,11 @@
 import { getLocales } from 'expo-localization';
 import { createContext, use, useCallback, useEffect, useMemo, useState, type ReactNode } from 'react';
+import { AppState as AppLifecycle } from 'react-native';
 
 import { prepareFoodDatabases, type DatabaseKind } from '../db/food';
 import { getProfile, saveProfile as persistProfile } from '../db/user';
 import type { Profile } from '../db/types';
-import { addDays, todayISO } from './dates';
+import { addDays, rollViewedDate, todayISO } from './dates';
 import { deviceLang, translate, type CopyKey, type Lang } from './i18n/strings';
 
 type AppContextValue = {
@@ -18,6 +19,7 @@ type AppContextValue = {
   setDate: (iso: string) => void;
   shiftDate: (days: number) => void;
   refresh: () => void;
+  retry: () => void;
   saveProfile: (profile: Profile) => Promise<void>;
   setLanguage: (lang: Lang) => Promise<void>;
   setFoodKind: (kind: DatabaseKind) => void;
@@ -34,19 +36,18 @@ export function AppState({ children }: { children: ReactNode }) {
   const [date, setDate] = useState(todayISO);
   const [revision, setRevision] = useState(0);
   const [foodKind, setFoodKind] = useState<DatabaseKind>('missing');
+  const [boot, setBoot] = useState(0);
 
   useEffect(() => {
     let cancelled = false;
     void (async () => {
       try {
-        const [stored, kind] = await Promise.all([
-          getProfile(),
-          prepareFoodDatabases().catch(() => 'missing' as const),
-        ]);
+        const [stored, kind] = await Promise.all([getProfile(), prepareFoodDatabases()]);
         if (cancelled) return;
         setProfile(stored);
         setLanguageState(stored?.language ?? deviceLanguage());
         setFoodKind(kind);
+        setError(null);
         setReady(true);
       } catch (cause) {
         if (cancelled) return;
@@ -56,6 +57,33 @@ export function AppState({ children }: { children: ReactNode }) {
     })();
     return () => {
       cancelled = true;
+    };
+  }, [boot]);
+
+  useEffect(() => {
+    let previousToday = todayISO();
+    const apply = () => {
+      const nextToday = todayISO();
+      setDate((viewed) => rollViewedDate(viewed, previousToday, nextToday));
+      previousToday = nextToday;
+    };
+    const subscription = AppLifecycle.addEventListener('change', (state) => {
+      if (state === 'active') apply();
+    });
+    let timer: ReturnType<typeof setTimeout>;
+    const scheduleMidnight = () => {
+      const now = new Date();
+      const next = new Date(now);
+      next.setHours(24, 0, 0, 0);
+      timer = setTimeout(() => {
+        apply();
+        scheduleMidnight();
+      }, Math.max(1000, next.getTime() - now.getTime() + 250));
+    };
+    scheduleMidnight();
+    return () => {
+      subscription.remove();
+      clearTimeout(timer);
     };
   }, []);
 
@@ -86,6 +114,11 @@ export function AppState({ children }: { children: ReactNode }) {
       setDate,
       shiftDate: (days) => setDate((current) => addDays(current, days)),
       refresh: () => setRevision((value) => value + 1),
+      retry: () => {
+        setError(null);
+        setReady(false);
+        setBoot((value) => value + 1);
+      },
       saveProfile,
       setLanguage,
       setFoodKind,

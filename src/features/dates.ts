@@ -27,3 +27,8 @@ export function formatDay(iso: string, lang: Lang): string {
 export function isToday(iso: string): boolean {
   return iso === todayISO();
 }
+
+/** Move the viewed day forward only when it was the previous "today". A past day stays put. */
+export function rollViewedDate(viewed: string, previousToday: string, nextToday: string): string {
+  return viewed === previousToday ? nextToday : viewed;
+}

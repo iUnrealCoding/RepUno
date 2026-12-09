@@ -1,5 +1,7 @@
 import { openDatabaseAsync, type SQLiteDatabase } from 'expo-sqlite';
 
+import { USER_DATABASE } from './names';
+
 import type { Entry, FoodSource, Meal, Profile } from './types';
 import { parseNutrients, stringifyNutrients } from './types';
 
@@ -87,7 +89,7 @@ export function userDatabase(): Promise<SQLiteDatabase> {
 }
 
 async function openUser(): Promise<SQLiteDatabase> {
-  const db = await openDatabaseAsync('repuno-user.sqlite');
+  const db = await openDatabaseAsync(USER_DATABASE);
   await db.execAsync(SCHEMA);
   const count = await db.getFirstAsync<{ n: number }>('SELECT COUNT(*) AS n FROM meals');
   if ((count?.n ?? 0) === 0) {

@@ -12,11 +12,14 @@ import { samePreparedFood } from '../features/food/prep';
 import type { Lang } from '../features/i18n/strings';
 import { nutrientsFromOff, rowsToNutrients } from '../features/nutrition/map-food';
 import { foldSearch, ftsPrefixQuery, trigramQuery } from '../features/search/normalize';
+import { bundledFoodBuild } from './bundled-build';
+import { shouldReplaceFoodDatabase } from './food-version';
+import { GENERIC_DATABASE, OFF_DATABASE } from './names';
 import { findCustomByBarcode, listCustomFoods } from './user';
 import type { CatalogSource, FoodDetail, FoodHit } from './types';
 
-const OFF_DB = 'off_de.sqlite';
-const GENERIC_DB = 'generic.sqlite';
+const OFF_DB = OFF_DATABASE;
+const GENERIC_DB = GENERIC_DATABASE;
 const REPO = 'iUnrealCoding/RepUno';
 
 // Metro only exposes a binary asset's module id through require().
@@ -183,17 +186,21 @@ async function genericDatabase(): Promise<SQLiteDatabase | null> {
 }
 
 async function openFood(name: string, asset: number): Promise<SQLiteDatabase | null> {
+  let existing: SQLiteDatabase | null = null;
+  let kind: DatabaseKind | null = null;
+  let build: string | null = null;
   try {
-    const existing = await openDatabaseAsync(name);
-    const kind = await readKind(existing);
-    if (kind) {
-      await existing.execAsync('PRAGMA query_only = ON');
-      return existing;
-    }
-    await existing.closeAsync();
+    existing = await openDatabaseAsync(name);
+    kind = await readKind(existing);
+    build = await readMeta(existing, 'build');
   } catch {
-    // First launch: the file is not there yet.
+    existing = null;
   }
+  if (existing && !shouldReplaceFoodDatabase({ kind, build }, bundledFoodBuild)) {
+    await existing.execAsync('PRAGMA query_only = ON');
+    return existing;
+  }
+  if (existing) await existing.closeAsync();
   try {
     await deleteDatabaseAsync(name);
   } catch {
@@ -206,10 +213,15 @@ async function openFood(name: string, asset: number): Promise<SQLiteDatabase | n
 }
 
 async function readKind(db: SQLiteDatabase): Promise<DatabaseKind | null> {
+  const value = await readMeta(db, 'kind');
+  if (value === 'full' || value === 'sample') return value;
+  return null;
+}
+
+async function readMeta(db: SQLiteDatabase, key: string): Promise<string | null> {
   try {
-    const row = await db.getFirstAsync<{ value: string }>("SELECT value FROM db_meta WHERE key = 'kind'");
-    if (row?.value === 'full' || row?.value === 'sample') return row.value;
-    return null;
+    const row = await db.getFirstAsync<{ value: string }>('SELECT value FROM db_meta WHERE key = ?', key);
+    return row?.value ?? null;
   } catch {
     return null;
   }

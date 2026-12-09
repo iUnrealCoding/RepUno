@@ -5,6 +5,7 @@ from __future__ import annotations
 import gzip
 import json
 import os
+import sqlite3
 import urllib.request
 from pathlib import Path
 
@@ -39,7 +40,25 @@ def main() -> None:
         with urllib.request.urlopen(url, timeout=300) as response:
             data = gzip.GzipFile(fileobj=response).read()
         destination.write_bytes(data)
+        stamp_build(destination, str(release["tag_name"]))
         print(destination, len(data))
+    write_bundled_build(str(release["tag_name"]))
+
+
+def stamp_build(path: Path, build: str) -> None:
+    db = sqlite3.connect(path)
+    db.execute(
+        "INSERT INTO db_meta (key, value) VALUES ('build', ?) ON CONFLICT(key) DO UPDATE SET value = excluded.value",
+        (build,),
+    )
+    db.commit()
+    db.close()
+
+
+def write_bundled_build(build: str) -> None:
+    target = ROOT / "src" / "db" / "bundled-build.ts"
+    target.write_text(f"/** Written by the IPA build from the food-database release. */\nexport const bundledFoodBuild = {json.dumps(build)};\n", encoding="utf-8")
+    print("bundled build", build)
 
 
 if __name__ == "__main__":

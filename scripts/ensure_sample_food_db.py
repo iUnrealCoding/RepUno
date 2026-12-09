@@ -68,7 +68,7 @@ def write_off(path: Path) -> None:
     )
     db.executemany(
         "INSERT INTO db_meta VALUES (?, ?)",
-        [("kind", "sample"), ("source", "starter"), ("foods", "3")],
+        [("kind", "sample"), ("source", "starter"), ("build", "sample"), ("foods", "3")],
     )
     db.execute(
         "CREATE VIRTUAL TABLE food_fts USING fts5(name, brand, content='food', content_rowid='id', tokenize='unicode61 remove_diacritics 2', prefix='2 3')"
@@ -149,7 +149,7 @@ def write_generic(path: Path) -> None:
     db.executemany("INSERT INTO food_nutrient VALUES (?,?,?)", values)
     db.executemany(
         "INSERT INTO db_meta VALUES (?, ?)",
-        [("kind", "sample"), ("source", "starter"), ("foods", "6")],
+        [("kind", "sample"), ("source", "starter"), ("build", "sample"), ("foods", "6")],
     )
     db.execute(
         "CREATE VIRTUAL TABLE food_fts USING fts5(name_de, name_en, content='food', content_rowid='id', tokenize='unicode61 remove_diacritics 2', prefix='2 3')"
