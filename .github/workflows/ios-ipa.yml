@@ -1,0 +1,78 @@
+name: Unsigned iOS IPA
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  ipa:
+    runs-on: macos-latest
+    timeout-minutes: 120
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+
+      - name: Install JavaScript dependencies
+        run: npm ci
+
+      - name: Download food databases from the latest fooddb release
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: python3 scripts/download_food_db.py
+
+      - name: Prebuild the iOS project
+        run: npx expo prebuild -p ios --clean
+
+      - name: Install CocoaPods
+        run: cd ios && pod install
+
+      - name: Archive without code signing
+        run: |
+          xcodebuild \
+            -workspace ios/RepUno.xcworkspace \
+            -scheme RepUno \
+            -configuration Release \
+            -destination 'generic/platform=iOS' \
+            -archivePath "$PWD/build/RepUno.xcarchive" \
+            archive \
+            CODE_SIGNING_ALLOWED=NO \
+            CODE_SIGNING_REQUIRED=NO \
+            CODE_SIGN_IDENTITY=""
+
+      - name: Package unsigned IPA
+        run: |
+          APP=$(find build/RepUno.xcarchive/Products -name 'RepUno.app' -type d | head -1)
+          test -n "$APP"
+          rm -rf Payload
+          mkdir Payload
+          cp -R "$APP" Payload/
+          zip -qry RepUno-unsigned.ipa Payload
+          ls -lh RepUno-unsigned.ipa
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: RepUno-unsigned-ipa
+          path: RepUno-unsigned.ipa
+          if-no-files-found: error
+
+      - name: Attach the IPA to a GitHub Release
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: ipa-${{ github.run_number }}
+          name: RepUno unsigned IPA ${{ github.run_number }}
+          body: |
+            Unsigned iOS build of RepUno. Install on Windows with Sideloadly or AltStore and a free Apple ID.
+            A free Apple ID signature lasts about 7 days. The app does not use push notifications.
+            The food databases are inside the app. If this archive was built before a fooddb release existed, rerun after Build food databases.
+          files: RepUno-unsigned.ipa
+          make_latest: false
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}

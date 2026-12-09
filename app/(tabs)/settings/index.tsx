@@ -1,0 +1,146 @@
+import { Stack, router } from 'expo-router';
+import { ScrollView, View } from 'react-native';
+
+import { useApp } from '@/features/state';
+import { formatEnergy, formatNumber } from '@/features/units/convert';
+import { PressableScale } from '@/ui/pressable';
+import { AppText } from '@/ui/text';
+import { colors, radius, space } from '@/ui/theme';
+
+export default function SettingsScreen() {
+  const { t, profile, language, saveProfile, setLanguage, foodKind } = useApp();
+  if (!profile) return null;
+  const energy = profile.unitEnergy;
+  return (
+    <>
+      <Stack.Title large>{t('settings')}</Stack.Title>
+      <ScrollView
+        contentInsetAdjustmentBehavior="automatic"
+        contentContainerStyle={{ paddingHorizontal: space.md, paddingBottom: space.xxl, gap: space.lg }}
+      >
+        <View style={card}>
+          <Row label={t('editGoals')} value={`${formatEnergy(profile.kcalTarget, energy, language)} ${energy === 'kj' ? t('kj') : t('kcal')}`} onPress={() => router.push('/goals')} />
+          <Row label={t('meals')} onPress={() => router.push('/meals')} />
+        </View>
+
+        <View style={{ gap: space.sm }}>
+          <AppText variant="footnote" tone="secondary">
+            {t('units')}
+          </AppText>
+          <View style={card}>
+            <AppText variant="subheadline" tone="secondary">
+              {t('massUnit')}
+            </AppText>
+            <Choice
+              options={[
+                { id: 'kg', label: t('kg') },
+                { id: 'lb', label: t('lb') },
+              ]}
+              value={profile.unitMass}
+              onChange={(unitMass) => void saveProfile({ ...profile, unitMass: unitMass as 'kg' | 'lb' })}
+            />
+            <AppText variant="subheadline" tone="secondary" style={{ marginTop: space.md }}>
+              {t('energyUnit')}
+            </AppText>
+            <Choice
+              options={[
+                { id: 'kcal', label: t('kcal') },
+                { id: 'kj', label: t('kj') },
+              ]}
+              value={profile.unitEnergy}
+              onChange={(unitEnergy) => void saveProfile({ ...profile, unitEnergy: unitEnergy as 'kcal' | 'kj' })}
+            />
+          </View>
+        </View>
+
+        <View style={{ gap: space.sm }}>
+          <AppText variant="footnote" tone="secondary">
+            {t('language')}
+          </AppText>
+          <View style={card}>
+            <Choice
+              options={[
+                { id: 'en', label: t('english') },
+                { id: 'de', label: t('german') },
+              ]}
+              value={language}
+              onChange={(lang) => void setLanguage(lang as 'en' | 'de')}
+            />
+          </View>
+        </View>
+
+        <View style={card}>
+          <Row
+            label={t('database')}
+            value={foodKind === 'full' ? t('dbFull') : t('dbSample')}
+            onPress={() => router.push('/database')}
+          />
+          <Row label={t('about')} onPress={() => router.push('/about')} />
+        </View>
+        <AppText variant="caption1" tone="tertiary">
+          {t('disclaimer')}
+        </AppText>
+        <AppText variant="caption2" tone="tertiary">
+          {formatNumber(profile.weightKg, 1, language)} kg · {profile.age} {t('years')}
+        </AppText>
+      </ScrollView>
+    </>
+  );
+}
+
+function Row({ label, value, onPress }: { label: string; value?: string; onPress: () => void }) {
+  return (
+    <PressableScale feedback="row" haptic="selection" onPress={onPress} style={{ paddingVertical: 6 }}>
+      <View style={{ flexDirection: 'row', justifyContent: 'space-between', gap: 12 }}>
+        <AppText variant="body">{label}</AppText>
+        <AppText variant="body" tone="secondary">
+          {value ?? ''}
+        </AppText>
+      </View>
+    </PressableScale>
+  );
+}
+
+function Choice({
+  options,
+  value,
+  onChange,
+}: {
+  options: { id: string; label: string }[];
+  value: string;
+  onChange: (id: string) => void;
+}) {
+  return (
+    <View style={{ flexDirection: 'row', gap: 8, marginTop: space.sm }}>
+      {options.map((option) => {
+        const selected = option.id === value;
+        return (
+          <PressableScale key={option.id} haptic="selection" onPress={() => onChange(option.id)} style={{ flex: 1 }}>
+            <View
+              style={{
+                minHeight: 44,
+                borderRadius: radius.control,
+                borderCurve: 'continuous',
+                alignItems: 'center',
+                justifyContent: 'center',
+                backgroundColor: selected ? colors.accent : colors.surfaceElevated,
+              }}
+            >
+              <AppText variant="headline" tone={selected ? 'onAccent' : 'primary'}>
+                {option.label}
+              </AppText>
+            </View>
+          </PressableScale>
+        );
+      })}
+    </View>
+  );
+}
+
+const card = {
+  backgroundColor: colors.surface,
+  borderRadius: radius.card,
+  borderCurve: 'continuous' as const,
+  padding: space.md,
+  gap: 4,
+};

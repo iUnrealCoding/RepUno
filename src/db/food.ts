@@ -1,0 +1,409 @@
+import { Directory, DownloadTask, File, Paths } from 'expo-file-system';
+import {
+  defaultDatabaseDirectory,
+  deleteDatabaseAsync,
+  importDatabaseFromAssetAsync,
+  openDatabaseAsync,
+  type SQLiteDatabase,
+} from 'expo-sqlite';
+import { gunzip } from 'fflate';
+
+import { samePreparedFood } from '../features/food/prep';
+import type { Lang } from '../features/i18n/strings';
+import { nutrientsFromOff, rowsToNutrients } from '../features/nutrition/map-food';
+import { foldSearch, ftsPrefixQuery, trigramQuery } from '../features/search/normalize';
+import { findCustomByBarcode, listCustomFoods } from './user';
+import type { CatalogSource, FoodDetail, FoodHit } from './types';
+
+const OFF_DB = 'off_de.sqlite';
+const GENERIC_DB = 'generic.sqlite';
+const REPO = 'iUnrealCoding/RepUno';
+
+// Metro only exposes a binary asset's module id through require().
+// eslint-disable-next-line @typescript-eslint/no-require-imports
+const offAsset = require('../../assets/food/off_de.sqlite') as number;
+// eslint-disable-next-line @typescript-eslint/no-require-imports
+const genericAsset = require('../../assets/food/generic.sqlite') as number;
+
+let offPromise: Promise<SQLiteDatabase | null> | null = null;
+let genericPromise: Promise<SQLiteDatabase | null> | null = null;
+
+export type DatabaseKind = 'full' | 'sample' | 'missing';
+
+export function resetFoodDatabases(): void {
+  offPromise = null;
+  genericPromise = null;
+}
+
+export async function prepareFoodDatabases(): Promise<DatabaseKind> {
+  const off = await offDatabase();
+  const generic = await genericDatabase();
+  if (!off || !generic) return 'missing';
+  const kinds = await Promise.all([readKind(off), readKind(generic)]);
+  if (kinds.every((kind) => kind === 'full')) return 'full';
+  if (kinds.some((kind) => kind == null)) return 'missing';
+  return 'sample';
+}
+
+export async function searchFoods(query: string, lang: Lang): Promise<FoodHit[]> {
+  const trimmed = query.trim();
+  const custom = await searchCustom(trimmed, lang);
+  if (!trimmed) return custom;
+  const [off, generic] = await Promise.all([searchOff(trimmed), searchGeneric(trimmed, lang)]);
+  const seen = new Set<string>();
+  const hits: FoodHit[] = [];
+  for (const hit of [...custom, ...off, ...generic]) {
+    const key = `${hit.source}:${hit.ref}`;
+    if (seen.has(key)) continue;
+    seen.add(key);
+    hits.push(hit);
+  }
+  return hits.slice(0, 40);
+}
+
+export async function loadFood(source: CatalogSource, ref: string, lang: Lang): Promise<FoodDetail | null> {
+  if (source === 'custom') {
+    const foods = await listCustomFoods();
+    const food = foods.find((item) => String(item.id) === ref);
+    if (!food) return null;
+    return {
+      source: 'custom',
+      ref,
+      name: food.name,
+      brand: food.brand,
+      kcalPer100: food.per100.kcal ?? null,
+      proteinPer100: food.per100.protein_g ?? null,
+      carbsPer100: food.per100.carbs_g ?? null,
+      fatPer100: food.per100.fat_g ?? null,
+      servingG: food.servingG,
+      quantity: null,
+      per100: food.per100,
+    };
+  }
+  if (source === 'off') {
+    const db = await offDatabase();
+    if (!db) return null;
+    const row = await db.getFirstAsync<Record<string, unknown>>('SELECT * FROM food WHERE code = ?', ref);
+    return row ? detailFromOff(row) : null;
+  }
+  const db = await genericDatabase();
+  if (!db) return null;
+  const parsed = splitRef(ref);
+  if (!parsed) return null;
+  const row = await db.getFirstAsync<Record<string, unknown>>(
+    'SELECT * FROM food WHERE src = ? AND src_id = ?',
+    parsed.src,
+    parsed.srcId,
+  );
+  if (!row) return null;
+  return detailFromGeneric(db, row, lang);
+}
+
+export async function relatedFoods(detail: FoodDetail, lang: Lang): Promise<FoodDetail[]> {
+  if (detail.source !== 'bls' && detail.source !== 'usda') return [];
+  const db = await genericDatabase();
+  const parsed = splitRef(detail.ref);
+  if (!db || !parsed) return [];
+  const stem = detail.name.slice(0, 18).replace(/[%_]/g, '');
+  if (stem.trim().length < 4) return [];
+  const rows = await db.getAllAsync<Record<string, unknown>>(
+    `SELECT * FROM food WHERE src = ? AND (name_de LIKE ? OR name_en LIKE ?) LIMIT 40`,
+    parsed.src,
+    `%${stem}%`,
+    `%${stem}%`,
+  );
+  const family: FoodDetail[] = [];
+  for (const row of rows) {
+    const name = pickName(lang, text(row.name_de), text(row.name_en));
+    if (!samePreparedFood(name, detail.name) && row.id !== undefined) continue;
+    if (!samePreparedFood(name, detail.name)) continue;
+    family.push(await detailFromGeneric(db, row, lang));
+  }
+  return family;
+}
+
+export async function lookupBarcode(code: string, lang: Lang): Promise<FoodDetail | null> {
+  const codes = barcodeVariants(code);
+  const custom = await findCustomByBarcode(codes[0] ?? code);
+  if (custom) {
+    return loadFood('custom', String(custom.id), lang);
+  }
+  for (const candidate of codes) {
+    const extra = await findCustomByBarcode(candidate);
+    if (extra) return loadFood('custom', String(extra.id), lang);
+  }
+  const db = await offDatabase();
+  if (!db) return null;
+  for (const candidate of codes) {
+    const row = await db.getFirstAsync<Record<string, unknown>>('SELECT * FROM food WHERE code = ?', candidate);
+    if (row) return detailFromOff(row);
+  }
+  return null;
+}
+
+export async function downloadFoodDatabases(
+  onProgress: (label: 'downloading' | 'unpacking', fraction: number) => void,
+): Promise<void> {
+  const response = await fetch(`https://api.github.com/repos/${REPO}/releases?per_page=20`, {
+    headers: {
+      Accept: 'application/vnd.github+json',
+      'User-Agent': 'RepUno',
+    },
+  });
+  if (!response.ok) throw new Error(`GitHub releases returned ${response.status}`);
+  const releases = (await response.json()) as { tag_name?: string; assets?: { name?: string; browser_download_url?: string }[] }[];
+  const release = releases.find((item) => item.tag_name?.startsWith('fooddb-'));
+  const assets = release?.assets ?? [];
+  const offUrl = assets.find((asset) => asset.name === 'off_de.sqlite.gz')?.browser_download_url;
+  const genericUrl = assets.find((asset) => asset.name === 'generic.sqlite.gz')?.browser_download_url;
+  if (!offUrl || !genericUrl) throw new Error('No fooddb release with database assets yet.');
+
+  const offGz = await downloadGzip(offUrl, 'off_de.sqlite.gz', (fraction) => onProgress('downloading', fraction / 2));
+  const genericGz = await downloadGzip(genericUrl, 'generic.sqlite.gz', (fraction) =>
+    onProgress('downloading', 0.5 + fraction / 2),
+  );
+  onProgress('unpacking', 1);
+  const offBytes = await inflate(offGz);
+  const genericBytes = await inflate(genericGz);
+  await replaceDatabase(OFF_DB, offBytes);
+  await replaceDatabase(GENERIC_DB, genericBytes);
+  resetFoodDatabases();
+  const kind = await prepareFoodDatabases();
+  if (kind !== 'full') throw new Error('Downloaded databases did not open as a full set.');
+}
+
+async function offDatabase(): Promise<SQLiteDatabase | null> {
+  offPromise ??= openFood(OFF_DB, offAsset);
+  return offPromise;
+}
+
+async function genericDatabase(): Promise<SQLiteDatabase | null> {
+  genericPromise ??= openFood(GENERIC_DB, genericAsset);
+  return genericPromise;
+}
+
+async function openFood(name: string, asset: number): Promise<SQLiteDatabase | null> {
+  try {
+    const existing = await openDatabaseAsync(name);
+    const kind = await readKind(existing);
+    if (kind) {
+      await existing.execAsync('PRAGMA query_only = ON');
+      return existing;
+    }
+    await existing.closeAsync();
+  } catch {
+    // First launch: the file is not there yet.
+  }
+  try {
+    await deleteDatabaseAsync(name);
+  } catch {
+    // Nothing to replace.
+  }
+  await importDatabaseFromAssetAsync(name, { assetId: asset, forceOverwrite: true });
+  const db = await openDatabaseAsync(name);
+  await db.execAsync('PRAGMA query_only = ON');
+  return db;
+}
+
+async function readKind(db: SQLiteDatabase): Promise<DatabaseKind | null> {
+  try {
+    const row = await db.getFirstAsync<{ value: string }>("SELECT value FROM db_meta WHERE key = 'kind'");
+    if (row?.value === 'full' || row?.value === 'sample') return row.value;
+    return null;
+  } catch {
+    return null;
+  }
+}
+
+async function searchCustom(query: string, _lang: Lang): Promise<FoodHit[]> {
+  const foods = await listCustomFoods();
+  const needle = foldSearch(query);
+  return foods
+    .filter((food) => !needle || foldSearch(`${food.name} ${food.brand ?? ''}`).includes(needle))
+    .map((food) => ({
+      source: 'custom' as const,
+      ref: String(food.id),
+      name: food.name,
+      brand: food.brand,
+      kcalPer100: food.per100.kcal ?? null,
+      proteinPer100: food.per100.protein_g ?? null,
+      carbsPer100: food.per100.carbs_g ?? null,
+      fatPer100: food.per100.fat_g ?? null,
+      servingG: food.servingG,
+    }));
+}
+
+async function searchOff(query: string): Promise<FoodHit[]> {
+  const db = await offDatabase();
+  if (!db) return [];
+  const rows = await searchTable(db, query);
+  return rows.map(hitFromOff);
+}
+
+async function searchGeneric(query: string, lang: Lang): Promise<FoodHit[]> {
+  const db = await genericDatabase();
+  if (!db) return [];
+  const rows = await searchTable(db, query);
+  return rows.map((row) => hitFromGeneric(row, lang));
+}
+
+async function searchTable(db: SQLiteDatabase, query: string): Promise<Record<string, unknown>[]> {
+  const prefix = ftsPrefixQuery(query);
+  const primary = prefix ? await matchFts(db, 'food_fts', prefix) : [];
+  if (primary.length >= 8) return primary;
+  const tri = trigramQuery(query);
+  const extra = tri ? await matchFts(db, 'food_trigram', tri) : [];
+  const seen = new Set(primary.map((row) => String(row.id)));
+  return [...primary, ...extra.filter((row) => !seen.has(String(row.id)))];
+}
+
+async function matchFts(db: SQLiteDatabase, table: string, match: string): Promise<Record<string, unknown>[]> {
+  const exists = await db.getFirstAsync<{ n: number }>(
+    "SELECT COUNT(*) AS n FROM sqlite_master WHERE name = ?",
+    table,
+  );
+  if ((exists?.n ?? 0) === 0) return [];
+  try {
+    return await db.getAllAsync<Record<string, unknown>>(
+      `SELECT f.* FROM ${table} JOIN food f ON f.id = ${table}.rowid WHERE ${table} MATCH ? LIMIT 20`,
+      match,
+    );
+  } catch {
+    return [];
+  }
+}
+
+function hitFromOff(row: Record<string, unknown>): FoodHit {
+  return {
+    source: 'off',
+    ref: text(row.code) ?? '',
+    name: text(row.name) ?? '',
+    brand: text(row.brand),
+    kcalPer100: num(row.kcal),
+    proteinPer100: num(row.protein_g),
+    carbsPer100: num(row.carbs_g),
+    fatPer100: num(row.fat_g),
+    servingG: positive(num(row.serving_g)),
+  };
+}
+
+function detailFromOff(row: Record<string, unknown>): FoodDetail {
+  const per100 = nutrientsFromOff(numericRecord(row));
+  return { ...hitFromOff(row), quantity: text(row.quantity), per100 };
+}
+
+function hitFromGeneric(row: Record<string, unknown>, lang: Lang): FoodHit {
+  const src = text(row.src) ?? '';
+  return {
+    source: src === 'BLS' ? 'bls' : 'usda',
+    ref: `${src}:${text(row.src_id) ?? ''}`,
+    name: pickName(lang, text(row.name_de), text(row.name_en)),
+    brand: null,
+    kcalPer100: num(row.kcal),
+    proteinPer100: num(row.protein_g),
+    carbsPer100: num(row.carbs_g),
+    fatPer100: num(row.fat_g),
+    servingG: null,
+  };
+}
+
+async function detailFromGeneric(db: SQLiteDatabase, row: Record<string, unknown>, lang: Lang): Promise<FoodDetail> {
+  const id = num(row.id);
+  const lines = id == null
+    ? []
+    : await db.getAllAsync<{
+        code: string | null;
+        name_de: string | null;
+        name_en: string | null;
+        unit: string | null;
+        amount: number;
+      }>(
+        `SELECT n.code AS code, n.name_de AS name_de, n.name_en AS name_en, n.unit AS unit, fn.amount_per_100g AS amount
+         FROM food_nutrient fn JOIN nutrient n ON n.id = fn.nutrient_id WHERE fn.food_id = ?`,
+        id,
+      );
+  const per100 = rowsToNutrients(
+    lines.map((line) => ({
+      code: line.code,
+      nameDe: line.name_de,
+      nameEn: line.name_en,
+      unit: line.unit,
+      amount: line.amount,
+    })),
+  );
+  if (per100.kcal == null && num(row.kcal) != null) per100.kcal = num(row.kcal) ?? undefined;
+  return { ...hitFromGeneric(row, lang), quantity: null, per100 };
+}
+
+async function downloadGzip(url: string, filename: string, onProgress: (fraction: number) => void): Promise<Uint8Array> {
+  const destination = new File(Paths.cache, filename);
+  if (destination.exists) destination.delete();
+  const task = new DownloadTask(url, destination, {
+    onProgress: ({ bytesWritten, totalBytes }) => {
+      if (totalBytes > 0) onProgress(bytesWritten / totalBytes);
+    },
+  });
+  const file = await task.downloadAsync();
+  if (!file) throw new Error('Download did not finish.');
+  return file.bytes();
+}
+
+function inflate(data: Uint8Array): Promise<Uint8Array> {
+  return new Promise((resolve, reject) => {
+    gunzip(data, (error, out) => (error ? reject(error) : resolve(out)));
+  });
+}
+
+async function replaceDatabase(name: string, bytes: Uint8Array): Promise<void> {
+  const current = name === OFF_DB ? await offPromise : await genericPromise;
+  await current?.closeAsync();
+  try {
+    await deleteDatabaseAsync(name);
+  } catch {
+    // The file may already be gone.
+  }
+  const directory = new Directory(defaultDatabaseDirectory);
+  if (!directory.exists) directory.create({ intermediates: true, idempotent: true });
+  const file = new File(defaultDatabaseDirectory, name);
+  if (file.exists) file.delete();
+  file.create();
+  await file.write(bytes);
+}
+
+function barcodeVariants(code: string): string[] {
+  const digits = code.replace(/\D/g, '');
+  const variants = new Set<string>([digits]);
+  if (digits.length === 12) variants.add(`0${digits}`);
+  if (digits.length === 13 && digits.startsWith('0')) variants.add(digits.slice(1));
+  if (digits.length === 8) variants.add(digits.padStart(13, '0'));
+  return [...variants];
+}
+
+function splitRef(ref: string): { src: string; srcId: string } | null {
+  const index = ref.indexOf(':');
+  if (index <= 0) return null;
+  return { src: ref.slice(0, index), srcId: ref.slice(index + 1) };
+}
+
+function pickName(lang: Lang, nameDe: string | null, nameEn: string | null): string {
+  if (lang === 'de') return nameDe || nameEn || '';
+  return nameEn || nameDe || '';
+}
+
+function text(value: unknown): string | null {
+  return typeof value === 'string' && value.trim() ? value : null;
+}
+
+function num(value: unknown): number | null {
+  return typeof value === 'number' && Number.isFinite(value) ? value : null;
+}
+
+function positive(value: number | null): number | null {
+  return value != null && value > 0 ? value : null;
+}
+
+function numericRecord(row: Record<string, unknown>): Record<string, number | null> {
+  const out: Record<string, number | null> = {};
+  for (const [key, value] of Object.entries(row)) out[key] = num(value);
+  return out;
+}
