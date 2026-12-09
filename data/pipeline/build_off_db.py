@@ -96,9 +96,12 @@ def main() -> None:
     work = ROOT / "data" / "raw" / "off"
     work.mkdir(parents=True, exist_ok=True)
     con = duckdb.connect(str(work / "work.duckdb"))
-    con.execute("PRAGMA threads=4")
-    con.execute("PRAGMA memory_limit='6GB'")
+    # GitHub-hosted runners have about 7 GB of RAM and a small disk.
+    # Keep DuckDB's cache modest and spill to the temp directory.
+    con.execute("PRAGMA threads=2")
+    con.execute("PRAGMA memory_limit='2GB'")
     con.execute(f"PRAGMA temp_directory='{(work / 'tmp').as_posix()}'")
+    con.execute("SET preserve_insertion_order=false")
     (work / "tmp").mkdir(exist_ok=True)
     curation = json.loads(Path(args.curation).read_text(encoding="utf-8"))
     if args.demo:
@@ -118,7 +121,12 @@ def download_parquet(dest: Path) -> str:
 
 
 def load_parquet(con: duckdb.DuckDBPyConnection, parquet: str) -> None:
-    types = {row[0]: row[1] for row in con.execute(f"DESCRIBE SELECT * FROM read_parquet('{parquet}')").fetchall()}
+    quoted = parquet.replace("'", "''")
+    if parquet.startswith("http://") or parquet.startswith("https://"):
+        con.execute("INSTALL httpfs")
+        con.execute("LOAD httpfs")
+        print("reading parquet remotely (column projection, no local copy of the full file)")
+    types = {row[0]: row[1] for row in con.execute(f"DESCRIBE SELECT * FROM read_parquet('{quoted}')").fetchall()}
     columns = set(types)
     print("parquet columns", len(columns))
     name_expr = "product_name" if "product_name" in columns else "NULL"
@@ -148,23 +156,31 @@ def load_parquet(con: duckdb.DuckDBPyConnection, parquet: str) -> None:
     if "popularity_key" not in columns and "unique_scans_n" in columns:
         pass
     select_extra = ", ".join(dict.fromkeys(extra))
+    nutriments_expr = "nutriments" if "nutriments" in columns else "CAST(NULL AS VARCHAR)"
+    # One scan, only the columns we keep. Germany is a small slice of the file.
     con.execute(
         f"""
-        CREATE OR REPLACE TABLE de AS
-        SELECT code, {name_expr} AS product_name, {categories_expr} AS categories_tags, {select_extra}
-        FROM read_parquet('{parquet}')
+        CREATE OR REPLACE TABLE staging AS
+        SELECT code,
+          {name_expr} AS product_name,
+          {categories_expr} AS categories_tags,
+          {select_extra},
+          {nutriments_expr} AS nutriments
+        FROM read_parquet('{quoted}')
         WHERE list_contains(countries_tags, 'en:germany')
         """
     )
+    con.execute("CREATE OR REPLACE TABLE de AS SELECT * EXCLUDE (nutriments) FROM staging")
     # Nutriment struct field "100g" is the per-100g figure. `value` is the fallback.
     con.execute(
-        f"""
+        """
         CREATE OR REPLACE TABLE dn AS
         SELECT code, u.name AS name, COALESCE(u."100g", u.value) AS v
-        FROM read_parquet('{parquet}') AS p, UNNEST(p.nutriments) AS u
-        WHERE list_contains(p.countries_tags, 'en:germany') AND u.name IS NOT NULL
+        FROM staging, UNNEST(nutriments) AS u
+        WHERE u.name IS NOT NULL
         """
     )
+    con.execute("DROP TABLE staging")
 
 
 def seed_demo(con: duckdb.DuckDBPyConnection) -> None:

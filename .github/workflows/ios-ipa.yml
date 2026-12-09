@@ -1,19 +1,24 @@
 name: Unsigned iOS IPA
 
 on:
-  push:
-    branches: [main]
   workflow_dispatch:
+  workflow_run:
+    workflows: ["Build food databases"]
+    types: [completed]
 
 permissions:
   contents: write
 
 jobs:
   ipa:
+    # workflow_run also fires on a failed food-database build. Only package an IPA after success.
+    if: ${{ github.event_name != 'workflow_run' || github.event.workflow_run.conclusion == 'success' }}
     runs-on: macos-latest
     timeout-minutes: 120
     steps:
       - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.workflow_run.head_sha || github.sha }}
 
       - uses: actions/setup-node@v4
         with:
@@ -56,6 +61,9 @@ jobs:
           cp -R "$APP" Payload/
           zip -qry RepUno-unsigned.ipa Payload
           ls -lh RepUno-unsigned.ipa
+
+      - name: Sanity-check the IPA
+        run: python3 scripts/check_ipa.py RepUno-unsigned.ipa
 
       - uses: actions/upload-artifact@v4
         with:

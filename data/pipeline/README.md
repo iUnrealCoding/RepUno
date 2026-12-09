@@ -29,10 +29,12 @@ Edit the JSON to change brands, keywords, Open Food Facts category tags, or the 
 ```bash
 pip install -r data/pipeline/requirements.txt
 python data/pipeline/fetch_sources.py
-curl -L -o data/raw/food.parquet \
-  https://huggingface.co/datasets/openfoodfacts/product-database/resolve/main/food.parquet
-python data/pipeline/build_off_db.py --parquet data/raw/food.parquet --out data/out/off_de.sqlite
+python data/pipeline/build_off_db.py \
+  --parquet "https://huggingface.co/datasets/openfoodfacts/product-database/resolve/main/food.parquet?download=true" \
+  --out data/out/off_de.sqlite
 ```
+
+`--parquet` accepts a local file or an HTTPS URL. The GitHub workflow reads the parquet remotely so the runner does not store the 7.8 GB file. A local path still works.
 
 `--demo` builds the same SQLite shape from a few synthetic products and does not download the parquet. `--limit N` keeps the first N rows after filtering, for a smoke run against the real file.
 
