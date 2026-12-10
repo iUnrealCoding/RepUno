@@ -1,6 +1,6 @@
 import { Stack, router, useLocalSearchParams } from 'expo-router';
-import { useEffect, useMemo, useState } from 'react';
-import { ScrollView, TextInput, View } from 'react-native';
+import { memo, useEffect, useMemo, useState } from 'react';
+import { FlatList, ScrollView, TextInput, View } from 'react-native';
 
 import { addCustomExercise, addRoutineExercise, addWorkoutExercise, listCustomExercises, type CustomExercise } from '@/db/train';
 import {
@@ -74,14 +74,33 @@ export default function LibraryScreen() {
     if (workoutId || routineId) await choose(key);
   }
 
+  const rows = useMemo(() => {
+    const customRows = customShown.map((item) => ({
+      id: `c:${item.id}`,
+      name: item.name,
+      detail: MUSCLE_LABEL[language][item.muscle as Muscle] ?? item.muscle,
+    }));
+    const catalogRows = results.map((item) => ({
+      id: item.id,
+      name: exerciseTitle(item.id, [], language),
+      detail: `${MUSCLE_LABEL[language][item.muscle]} · ${EQUIPMENT_LABEL[language][item.equipment]}`,
+    }));
+    return [...customRows, ...catalogRows];
+  }, [customShown, language, results]);
+
   return (
     <>
       <Stack.Title large>{t('library')}</Stack.Title>
-      <ScrollView
+      <FlatList
+        data={rows}
+        keyExtractor={(item) => item.id}
         contentInsetAdjustmentBehavior="automatic"
         keyboardShouldPersistTaps="handled"
-        contentContainerStyle={{ paddingHorizontal: space.md, paddingBottom: space.xxl, gap: space.md }}
-      >
+        contentContainerStyle={{ paddingHorizontal: space.md, paddingBottom: space.xxl }}
+        ItemSeparatorComponent={Separator}
+        renderItem={({ item }) => <ExerciseLine name={item.name} detail={item.detail} onPress={() => void choose(item.id)} />}
+        ListHeaderComponent={
+      <View style={{ gap: space.md, marginBottom: space.md }}>
         <TextInput
           value={query}
           onChangeText={setQuery}
@@ -145,29 +164,14 @@ export default function LibraryScreen() {
             </AppText>
           </PressableScale>
         </Glass>
-
-        {customShown.map((item) => (
-          <ExerciseLine
-            key={`c:${item.id}`}
-            name={item.name}
-            detail={`${MUSCLE_LABEL[language][item.muscle as Muscle] ?? item.muscle}`}
-            onPress={() => void choose(`c:${item.id}`)}
-          />
-        ))}
-        {results.map((item) => (
-          <ExerciseLine
-            key={item.id}
-            name={exerciseTitle(item.id, [], language)}
-            detail={`${MUSCLE_LABEL[language][item.muscle]} · ${EQUIPMENT_LABEL[language][item.equipment]}`}
-            onPress={() => void choose(item.id)}
-          />
-        ))}
-      </ScrollView>
+        </View>
+        }
+      />
     </>
   );
 }
 
-function ExerciseLine({ name, detail, onPress }: { name: string; detail: string; onPress: () => void }) {
+const ExerciseLine = memo(function ExerciseLine({ name, detail, onPress }: { name: string; detail: string; onPress: () => void }) {
   return (
     <PressableScale feedback="row" haptic="selection" onPress={onPress}>
       <Glass style={{ gap: 2 }}>
@@ -178,6 +182,10 @@ function ExerciseLine({ name, detail, onPress }: { name: string; detail: string;
       </Glass>
     </PressableScale>
   );
+});
+
+function Separator() {
+  return <View style={{ height: space.md }} />;
 }
 
 function Chip({ label, selected, onPress }: { label: string; selected: boolean; onPress: () => void }) {

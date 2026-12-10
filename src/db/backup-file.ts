@@ -21,6 +21,11 @@ export const TABLES = [
   'checkins',
   'achievements',
   'reminders',
+  'water_logs',
+  'meal_templates',
+  'meal_photos',
+  'exercise_media',
+  'health_samples',
 ] as const;
 
 export type BackupFile = {

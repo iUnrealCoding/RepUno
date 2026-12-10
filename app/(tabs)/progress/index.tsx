@@ -190,6 +190,7 @@ export default function ProgressScreen() {
               <PressableScale key={photo.id} haptic="selection" onPress={() => togglePhoto(photo.id)}>
                 <Image
                   source={{ uri: photo.path }}
+                  cachePolicy="memory-disk"
                   style={{
                     width: 96,
                     height: 128,
@@ -204,7 +205,7 @@ export default function ProgressScreen() {
           {compared.length === 2 ? (
             <View style={{ flexDirection: 'row', gap: 8 }}>
               {compared.map((photo) => (
-                <Image key={photo.id} source={{ uri: photo.path }} style={{ flex: 1, height: 220, borderRadius: 16 }} contentFit="cover" />
+                <Image key={photo.id} source={{ uri: photo.path }} cachePolicy="memory-disk" style={{ flex: 1, height: 220, borderRadius: 16 }} contentFit="cover" />
               ))}
             </View>
           ) : (

@@ -1,6 +1,7 @@
 import type { Session } from '@supabase/supabase-js';
 import { createContext, use, useEffect, useMemo, useState, type ReactNode } from 'react';
 
+import { accountRole as roleFromProfile } from './role';
 import { supabase } from '../supabase/client';
 
 export type AccountRole = 'user' | 'trainer' | 'admin' | 'guest';
@@ -46,8 +47,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       .eq('id', session.user.id)
       .maybeSingle()
       .then(({ data }) => {
-        const value = data?.role;
-        setAccountRole(value === 'admin' || value === 'trainer' ? value : 'user');
+        setAccountRole(roleFromProfile(data?.role));
       });
   }, [session]);
 

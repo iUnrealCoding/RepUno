@@ -3,7 +3,7 @@
  * log schema changes. Those migrations ship in JavaScript, so they do not need a new IPA.
  * Version 1 is the schema this app already creates.
  */
-export const USER_SCHEMA_VERSION = 6;
+export const USER_SCHEMA_VERSION = 7;
 
 const MIGRATIONS: Record<number, string> = {
   1: `
@@ -172,6 +172,46 @@ CREATE TABLE IF NOT EXISTS reminders (
   hour INTEGER NOT NULL,
   minute INTEGER NOT NULL
 );
+`,
+  7: `
+CREATE TABLE IF NOT EXISTS water_logs (
+  id INTEGER PRIMARY KEY AUTOINCREMENT,
+  date TEXT NOT NULL,
+  ml INTEGER NOT NULL,
+  created_at INTEGER NOT NULL
+);
+CREATE INDEX IF NOT EXISTS water_logs_date ON water_logs(date);
+CREATE TABLE IF NOT EXISTS meal_templates (
+  id INTEGER PRIMARY KEY AUTOINCREMENT,
+  name TEXT NOT NULL,
+  meal_id INTEGER,
+  items_json TEXT NOT NULL,
+  created_at INTEGER NOT NULL
+);
+CREATE TABLE IF NOT EXISTS meal_photos (
+  id INTEGER PRIMARY KEY AUTOINCREMENT,
+  date TEXT NOT NULL,
+  meal_id INTEGER,
+  path TEXT NOT NULL,
+  note TEXT,
+  estimate_json TEXT,
+  created_at INTEGER NOT NULL
+);
+CREATE TABLE IF NOT EXISTS exercise_media (
+  exercise_id TEXT PRIMARY KEY,
+  media_url TEXT,
+  updated_at INTEGER NOT NULL
+);
+CREATE TABLE IF NOT EXISTS health_samples (
+  id TEXT PRIMARY KEY,
+  kind TEXT NOT NULL,
+  start_at INTEGER NOT NULL,
+  end_at INTEGER,
+  value REAL,
+  unit TEXT,
+  source TEXT NOT NULL
+);
+CREATE INDEX IF NOT EXISTS health_samples_kind ON health_samples(kind, start_at);
 `,
 };
 

@@ -2,6 +2,7 @@ import { Stack } from 'expo-router';
 import { useEffect, useState } from 'react';
 import { ScrollView, TextInput } from 'react-native';
 
+import { saveMediaUrl } from '@/db/media';
 import { useAuth } from '@/features/auth/session';
 import { useApp } from '@/features/state';
 import { supabase } from '@/features/supabase/client';
@@ -15,7 +16,9 @@ type Settings = { provider: string; model: string; compat_base_url: string | nul
 export default function AdminScreen() {
   const { t } = useApp();
   const auth = useAuth();
-  const [settings, setSettings] = useState<Settings>({ provider: 'gemini', model: 'gemini-2.5-flash', compat_base_url: '' });
+  const [settings, setSettings] = useState<Settings>({ provider: 'gemini', model: 'gemini-3.5-flash-lite', compat_base_url: '' });
+  const [exerciseId, setExerciseId] = useState('');
+  const [mediaUrl, setMediaUrl] = useState('');
   const [reports, setReports] = useState(0);
   const [message, setMessage] = useState<string | null>(null);
 
@@ -54,12 +57,30 @@ export default function AdminScreen() {
           <AppText variant="headline">{t('aiSettings')}</AppText>
           <AppText variant="footnote" tone="secondary">{t('aiSettingsNote')}</AppText>
           <TextInput value={settings.provider} onChangeText={(provider) => setSettings({ ...settings, provider })} placeholder="gemini" placeholderTextColor={colors.textTertiary} autoCapitalize="none" style={field} />
-          <TextInput value={settings.model} onChangeText={(model) => setSettings({ ...settings, model })} placeholder="gemini-2.5-flash" placeholderTextColor={colors.textTertiary} autoCapitalize="none" style={field} />
+          <TextInput value={settings.model} onChangeText={(model) => setSettings({ ...settings, model })} placeholder="gemini-3.5-flash-lite" placeholderTextColor={colors.textTertiary} autoCapitalize="none" style={field} />
           <TextInput value={settings.compat_base_url ?? ''} onChangeText={(compat_base_url) => setSettings({ ...settings, compat_base_url })} placeholder={t('compatUrl')} placeholderTextColor={colors.textTertiary} autoCapitalize="none" style={field} />
           <Button label={t('save')} onPress={() => void save()} />
         </Glass>
         <Glass>
           <AppText variant="body">{t('openReports')} {reports}</AppText>
+        </Glass>
+        <Glass style={{ gap: space.sm }}>
+          <AppText variant="headline">{t('exerciseMedia')}</AppText>
+          <AppText variant="footnote" tone="secondary">{t('exerciseMediaNote')}</AppText>
+          <TextInput value={exerciseId} onChangeText={setExerciseId} placeholder={t('exerciseId')} placeholderTextColor={colors.textTertiary} autoCapitalize="none" style={field} />
+          <TextInput value={mediaUrl} onChangeText={setMediaUrl} placeholder="https://" placeholderTextColor={colors.textTertiary} autoCapitalize="none" style={field} />
+          <Button
+            label={t('save')}
+            onPress={() => {
+              const id = exerciseId.trim();
+              const url = mediaUrl.trim();
+              if (!id || !url) return;
+              void supabase().from('exercise_media').upsert({ exercise_id: id, media_url: url, updated_at: new Date().toISOString() }).then(async ({ error }) => {
+                if (!error) await saveMediaUrl(id, url);
+                setMessage(error ? error.message : t('savedOnDevice'));
+              });
+            }}
+          />
         </Glass>
         {message ? <AppText variant="footnote" tone="secondary">{message}</AppText> : null}
       </ScrollView>

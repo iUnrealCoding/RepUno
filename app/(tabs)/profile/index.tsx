@@ -107,6 +107,8 @@ export default function SettingsScreen() {
           <Row label={t('reminders')} onPress={() => router.push('/reminders')} />
           <Row label={t('privacy')} onPress={() => router.push('/privacy')} />
           <Row label={t('backup')} onPress={() => router.push('/backup')} />
+          <Row label={t('healthImport')} onPress={() => router.push('/health-import')} />
+          <Row label={t('csv')} onPress={() => router.push('/csv')} />
           <Row label={t('updates')} onPress={() => router.push('/updates')} />
           <Row label={t('academy')} onPress={() => router.push('/academy')} />
           <Row label={t('scoreTitle')} onPress={() => router.push('/score')} />

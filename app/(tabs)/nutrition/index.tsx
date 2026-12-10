@@ -6,6 +6,7 @@ import { Gesture, GestureDetector } from 'react-native-gesture-handler';
 import Animated, { FadeIn, useAnimatedStyle, useSharedValue, withSpring } from 'react-native-reanimated';
 import { scheduleOnRN } from 'react-native-worklets';
 
+import { addWater, applyTemplate, listTemplates, saveTemplate, waterTarget, waterTotal, type MealTemplate, type TemplateItem } from '@/db/diary';
 import { deleteEntry, isCelebrated, listEntries, listMeals, markCelebrated } from '@/db/user';
 import { mealTitle, type Entry, type Meal } from '@/db/types';
 import { formatDay, isToday } from '@/features/dates';
@@ -25,15 +26,21 @@ export default function TodayScreen() {
   const [meals, setMeals] = useState<Meal[]>([]);
   const [entries, setEntries] = useState<Entry[]>([]);
   const [celebrated, setCelebrated] = useState(false);
+  const [water, setWater] = useState(0);
+  const [waterGoal, setWaterGoal] = useState(2500);
+  const [templates, setTemplates] = useState<MealTemplate[]>([]);
   const tx = useSharedValue(0);
 
   useEffect(() => {
     let cancelled = false;
-    void Promise.all([listMeals(), listEntries(date), isCelebrated(date)]).then(([mealRows, entryRows, flag]) => {
+    void Promise.all([listMeals(), listEntries(date), isCelebrated(date), waterTotal(date), waterTarget(), listTemplates()]).then(([mealRows, entryRows, flag, ml, goal, saved]) => {
       if (cancelled) return;
       setMeals(mealRows);
       setEntries(entryRows);
       setCelebrated(flag);
+      setWater(ml);
+      setWaterGoal(goal);
+      setTemplates(saved);
     });
     return () => {
       cancelled = true;
@@ -146,6 +153,17 @@ export default function TodayScreen() {
             </Glass>
           </Animated.View>
         </GestureDetector>
+        <Glass style={{ gap: space.sm }}>
+          <AppText variant="headline">{t('water')}</AppText>
+          <AppText variant="title3">{water} / {waterGoal} ml</AppText>
+          <View style={{ flexDirection: 'row', gap: 16 }}>
+            <PressableScale haptic="light" onPress={() => void addWater(date, 250).then(refresh)}><AppText tone="accent">+250</AppText></PressableScale>
+            <PressableScale haptic="light" onPress={() => void addWater(date, 500).then(refresh)}><AppText tone="accent">+500</AppText></PressableScale>
+          </View>
+        </Glass>
+        <PressableScale feedback="row" haptic="selection" onPress={() => router.push({ pathname: '/meal-photo', params: { date } })}>
+          <AppText variant="body" tone="accent">{t('mealPhoto')}</AppText>
+        </PressableScale>
         <PressableScale feedback="row" haptic="selection" onPress={() => router.push('/(tabs)/nutrition/micros')}>
           <AppText variant="body" tone="accent">
             {t('micros')}
@@ -192,10 +210,27 @@ export default function TodayScreen() {
                   {t('addFood')}
                 </AppText>
               </PressableScale>
+              <PressableScale haptic="selection" onPress={() => void saveTemplate(mealTitle(meal, t), meal.id, rows.map(templateItem)).then(refresh)}>
+                <AppText variant="footnote" tone="secondary">{t('saveTemplate')}</AppText>
+              </PressableScale>
             </Glass>
           );
         })}
 
+        {templates.length > 0 ? (
+          <Glass style={{ gap: space.sm }}>
+            <AppText variant="headline">{t('templates')}</AppText>
+            {templates.map((template) => (
+              <PressableScale key={template.id} haptic="selection" onPress={() => {
+                const mealId = template.mealId ?? meals[0]?.id;
+                if (!mealId) return;
+                void applyTemplate(template, date, mealId).then(refresh);
+              }}>
+                <AppText variant="body">{template.name}</AppText>
+              </PressableScale>
+            ))}
+          </Glass>
+        ) : null}
         <PressableScale feedback="row" haptic="selection" onPress={() => router.push('/meals')}>
           <AppText variant="body" tone="secondary">
             {t('addMeal')}
@@ -204,6 +239,18 @@ export default function TodayScreen() {
       </ScrollView>
     </>
   );
+}
+
+function templateItem(entry: Entry): TemplateItem {
+  return {
+    name: entry.name,
+    grams: entry.grams,
+    kcal: entry.values.kcal ?? 0,
+    proteinG: entry.values.protein_g ?? 0,
+    carbsG: entry.values.carbs_g ?? 0,
+    fatG: entry.values.fat_g ?? 0,
+    mealId: entry.mealId,
+  };
 }
 
 function Macro({

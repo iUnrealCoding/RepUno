@@ -8,6 +8,7 @@ import { getProfile, saveProfile as persistProfile } from '../db/user';
 import type { Profile } from '../db/types';
 import { addDays, rollViewedDate, todayISO } from './dates';
 import { deviceLang, translate, type CopyKey, type Lang } from './i18n/strings';
+import { markStartup } from './perf/startup';
 
 type AppContextValue = {
   ready: boolean;
@@ -49,6 +50,7 @@ export function AppState({ children }: { children: ReactNode }) {
         setLanguageState(stored?.language ?? deviceLanguage());
         setFoodKind(kind);
         setError(null);
+        markStartup('ready');
         setReady(true);
       } catch (cause) {
         if (cancelled) return;

@@ -2,7 +2,11 @@ import { Stack, useLocalSearchParams } from 'expo-router';
 import { useEffect, useState } from 'react';
 import { ScrollView } from 'react-native';
 
+import { mediaUrl, saveMediaUrl } from '@/db/media';
 import { bestE1rm, exerciseHistory, listCustomExercises, type CustomExercise, type TrainSet } from '@/db/train';
+import { useAuth } from '@/features/auth/session';
+import { supabase } from '@/features/supabase/client';
+import { ExerciseDemo } from '@/ui/exercise-demo';
 import { exerciseTitle } from '@/features/train/catalog';
 import { e1rm } from '@/features/train/e1rm';
 import { useApp } from '@/features/state';
@@ -15,9 +19,25 @@ export default function ExerciseScreen() {
   const { key } = useLocalSearchParams<{ key?: string }>();
   const exerciseKey = key ?? '';
   const { t, language } = useApp();
+  const auth = useAuth();
+  const [demo, setDemo] = useState<string | null>(null);
   const [custom, setCustom] = useState<CustomExercise[]>([]);
   const [best, setBest] = useState<number | null>(null);
   const [history, setHistory] = useState<{ finishedAt: number; sets: TrainSet[] }[]>([]);
+
+  useEffect(() => {
+    void (async () => {
+      if (auth.session) {
+        const { data } = await supabase().from('exercise_media').select('media_url').eq('exercise_id', exerciseKey).maybeSingle();
+        if (data?.media_url) {
+          await saveMediaUrl(exerciseKey, data.media_url);
+          setDemo(data.media_url);
+          return;
+        }
+      }
+      setDemo(await mediaUrl(exerciseKey));
+    })();
+  }, [auth.session, exerciseKey]);
 
   useEffect(() => {
     void Promise.all([listCustomExercises(), bestE1rm(exerciseKey), exerciseHistory(exerciseKey)]).then(([customs, estimate, rows]) => {
@@ -34,6 +54,9 @@ export default function ExerciseScreen() {
         contentInsetAdjustmentBehavior="automatic"
         contentContainerStyle={{ paddingHorizontal: space.md, paddingBottom: space.xxl, gap: space.lg }}
       >
+        <Glass>
+          <ExerciseDemo url={demo} />
+        </Glass>
         <Glass>
           <AppText variant="footnote" tone="secondary">
             {t('bestE1rm')}

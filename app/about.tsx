@@ -1,6 +1,7 @@
 import { Stack } from 'expo-router';
 import { Linking, ScrollView, View } from 'react-native';
 
+import { startupMarks } from '@/features/perf/startup';
 import { useApp } from '@/features/state';
 import { PressableScale } from '@/ui/pressable';
 import { AppText } from '@/ui/text';
@@ -18,6 +19,14 @@ export default function AboutScreen() {
         <AppText variant="body" tone="secondary">
           {t('aboutLead')}
         </AppText>
+        <View style={card}>
+          <AppText variant="title3">{t('startupNote')}</AppText>
+          {startupMarks().map((mark) => (
+            <AppText key={mark.name} variant="footnote" tone="secondary">
+              {mark.name} {mark.ms} ms
+            </AppText>
+          ))}
+        </View>
         <View style={card}>
           <AppText variant="title3">{t('dataCredits')}</AppText>
           <AppText variant="footnote" tone="secondary">
