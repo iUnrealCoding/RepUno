@@ -1,7 +1,7 @@
 import { Image } from 'expo-image';
 import * as ImagePicker from 'expo-image-picker';
 import { Directory, File, Paths } from 'expo-file-system';
-import { Stack, router, useFocusEffect } from 'expo-router';
+import { router, useFocusEffect } from 'expo-router';
 import { useCallback, useState } from 'react';
 import { ActivityIndicator, ScrollView, TextInput, View } from 'react-native';
 
@@ -10,6 +10,7 @@ import { todayISO } from '@/features/dates';
 import { useApp } from '@/features/state';
 import { formatNumber, parseDecimal } from '@/features/units/convert';
 import { Button } from '@/ui/button';
+import { DisplayHeader } from '@/ui/hero';
 import { Glass } from '@/ui/glass';
 import { LineChart } from '@/ui/line-chart';
 import { PressableScale } from '@/ui/pressable';
@@ -112,12 +113,12 @@ export default function ProgressScreen() {
 
   return (
     <>
-      <Stack.Title large>{t('progress')}</Stack.Title>
       <ScrollView
         contentInsetAdjustmentBehavior="automatic"
         keyboardShouldPersistTaps="handled"
-        contentContainerStyle={{ paddingHorizontal: space.md, paddingBottom: space.xxl, gap: space.lg }}
+        contentContainerStyle={{ paddingHorizontal: space.md, paddingBottom: 160, gap: space.lg }}
       >
+        <DisplayHeader title={t('progress')} date={t('bodyWeight')} />
         {loading ? <ActivityIndicator color={colors.textSecondary} /> : null}
         {error ? (
           <Glass>

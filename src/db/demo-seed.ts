@@ -18,7 +18,7 @@ export async function seedDemo(db: MemoryDatabase): Promise<void> {
   for (let day = 6; day >= 0; day -= 1) {
     const date = addDays(today, -day);
     for (const [index, meal] of meals.entries()) {
-      const factor = day === 0 ? 1 : 0.85 + (index + day) * 0.02;
+      const factor = [0.45, 0.62, 0.5, 0.88, 0.7, 1, 0.8][6 - day] ?? 1;
       await db.runAsync(
         `INSERT INTO entries (date, meal_id, source, food_ref, name, brand, grams, amount_label, nutrients_json, created_at)
          VALUES (?, ?, 'quick', NULL, ?, NULL, ?, NULL, ?, ?)`,

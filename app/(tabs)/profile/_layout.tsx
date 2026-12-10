@@ -4,5 +4,5 @@ import { useStackScreenOptions } from '@/ui/theme-context';
 
 export default function ProfileLayout() {
   const screenOptions = useStackScreenOptions();
-  return <Stack screenOptions={screenOptions} />;
+  return <Stack screenOptions={{ ...screenOptions, headerShown: false }} />;
 }

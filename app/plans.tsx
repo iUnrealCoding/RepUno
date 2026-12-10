@@ -21,7 +21,7 @@ const ROWS = [
 export default function PlansScreen() {
   const { t } = useApp();
   const [cycle, setCycle] = useState<'monthly' | 'yearly'>('yearly');
-  const prices = cycle === 'yearly' ? ['0', '7', '12'] : ['0', '9', '16'];
+  const prices = cycle === 'yearly' ? ['€0', '€59.99', '€83.99'] : ['€0', '€6.99', '€9.99'];
   return (
     <>
       <Stack.Title large>{t('plans')}</Stack.Title>
@@ -29,19 +29,21 @@ export default function PlansScreen() {
         <MeshBackdrop>
           <AppText variant="kicker" style={{ color: 'rgba(255,255,255,0.72)' }}>UNOREP</AppText>
           <AppText variant="largeTitle" style={{ color: '#FFFFFF' }}>{t('plans')}</AppText>
-          <AppText variant="body" style={{ color: 'rgba(255,255,255,0.8)' }}>{t('insightReady')}</AppText>
+          <AppText variant="body" style={{ color: 'rgba(255,255,255,0.8)' }}>{t('plansLead')}</AppText>
         </MeshBackdrop>
         <SegmentedControl
           options={[{ id: 'monthly', label: t('monthly') }, { id: 'yearly', label: t('yearly') }]}
           value={cycle}
           onChange={setCycle}
         />
-        <View style={{ flexDirection: 'row', gap: 8 }}>
+        <View style={{ gap: 8 }}>
           {['Free', 'Plus', 'Pro'].map((name, index) => (
-            <Glass key={name} glow={name === 'Pro' ? '#FA114F' : undefined} style={{ flex: 1, gap: 4 }}>
-              <AppText variant="kicker" tone="secondary">{name}</AppText>
-              <AppText variant="title2">{prices[index]}</AppText>
-              <AppText variant="caption2" tone="tertiary">{cycle === 'yearly' ? t('perYear') : t('perMonth')}</AppText>
+            <Glass key={name} glow={name === 'Pro' ? '#FA114F' : undefined} style={{ gap: 4 }}>
+              <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' }}>
+                <AppText variant="title2">{name}</AppText>
+                {name !== 'Free' && cycle === 'yearly' ? <AppText variant="caption1" tone="accent">{t('save30')}</AppText> : null}
+              </View>
+              <AppText variant="title1">{prices[index]}<AppText variant="footnote" tone="secondary"> {cycle === 'yearly' ? t('perYear') : t('perMonth')}</AppText></AppText>
             </Glass>
           ))}
         </View>

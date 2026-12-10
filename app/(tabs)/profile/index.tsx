@@ -1,10 +1,11 @@
-import { Stack, router } from 'expo-router';
+import { router } from 'expo-router';
 import { ScrollView, View } from 'react-native';
 
 import { useAuth } from '@/features/auth/session';
 import { useApp } from '@/features/state';
 import { useAppearance, type Appearance } from '@/ui/theme-context';
 import { formatEnergy, formatNumber } from '@/features/units/convert';
+import { DisplayHeader } from '@/ui/hero';
 import { Glass } from '@/ui/glass';
 import { PressableScale } from '@/ui/pressable';
 import { AppText } from '@/ui/text';
@@ -19,11 +20,11 @@ export default function SettingsScreen() {
   const energy = profile.unitEnergy;
   return (
     <>
-      <Stack.Title large>{t('profile')}</Stack.Title>
       <ScrollView
         contentInsetAdjustmentBehavior="automatic"
-        contentContainerStyle={{ paddingHorizontal: space.md, paddingBottom: space.xxl, gap: space.lg }}
+        contentContainerStyle={{ paddingHorizontal: space.md, paddingBottom: 160, gap: space.lg }}
       >
+        <DisplayHeader title={t('profile')} date={t('settings')} />
         <Glass>
           <Row label={t('account')} value={auth.email ?? t('guest')} onPress={() => router.push('/account')} />
           <Row label={t('coach')} onPress={() => router.push('/coach')} />

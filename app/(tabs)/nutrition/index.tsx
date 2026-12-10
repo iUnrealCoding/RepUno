@@ -1,5 +1,5 @@
 import * as Haptics from 'expo-haptics';
-import { Stack, router } from 'expo-router';
+import { router } from 'expo-router';
 import { useCallback, useEffect, useState } from 'react';
 import { ScrollView, View } from 'react-native';
 import { Gesture, GestureDetector } from 'react-native-gesture-handler';
@@ -15,6 +15,8 @@ import { displayEnergy, formatEnergy, formatNumber } from '@/features/units/conv
 import { CountUp } from '@/ui/count-up';
 import { SwipeRow } from '@/ui/system';
 import { DaySwitcher } from '@/ui/day-switcher';
+import { MealGlyph } from '@/ui/glyphs';
+import { DisplayHeader } from '@/ui/hero';
 import { Glass } from '@/ui/glass';
 import { ActivityRings, GlowRing } from '@/ui/glow-ring';
 import { Icon } from '@/ui/icon';
@@ -93,11 +95,11 @@ export default function TodayScreen() {
 
   return (
     <>
-      <Stack.Title large>{title}</Stack.Title>
       <ScrollView
         contentInsetAdjustmentBehavior="automatic"
         contentContainerStyle={{ paddingHorizontal: space.md, paddingBottom: 160, gap: space.md }}
       >
+        <DisplayHeader title={title} date={formatDay(date, language)} />
         {foodKind === 'sample' && process.env.EXPO_OS !== 'web' ? (
           <PressableScale feedback="row" haptic="selection" onPress={() => router.push('/database')}>
             <Glass>
@@ -156,6 +158,9 @@ export default function TodayScreen() {
         </GestureDetector>
         <Glass style={{ gap: space.sm }}>
           <AppText variant="headline">{t('water')}</AppText>
+          <View style={{ height: 14, borderRadius: 7, backgroundColor: 'rgba(30,228,225,0.15)', overflow: 'hidden' }}>
+            <View style={{ width: `${Math.min(100, waterGoal > 0 ? (water / waterGoal) * 100 : 0)}%`, height: 14, backgroundColor: '#1EE4E1' }} />
+          </View>
           <AppText variant="title3">{water} / {waterGoal} ml</AppText>
           <View style={{ flexDirection: 'row', gap: 16 }}>
             <PressableScale haptic="light" onPress={() => void addWater(date, 250).then(refresh)}><AppText tone="accent">+250</AppText></PressableScale>
@@ -176,8 +181,9 @@ export default function TodayScreen() {
           const mealKcal = rows.reduce((total, entry) => total + (entry.values.kcal ?? 0), 0);
           return (
             <Glass key={meal.id}>
-              <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'baseline' }}>
-                <AppText variant="headline">{mealTitle(meal, t)}</AppText>
+              <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', gap: 8 }}>
+                <MealGlyph name={meal.nameKey ?? 'snacks'} />
+                <AppText variant="headline" style={{ flex: 1 }}>{mealTitle(meal, t)}</AppText>
                 <AppText variant="subheadline" tone="secondary">
                   {formatEnergy(mealKcal, unit, language)} {unit === 'kj' ? t('kj') : t('kcal')}
                 </AppText>

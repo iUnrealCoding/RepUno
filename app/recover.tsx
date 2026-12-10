@@ -70,7 +70,7 @@ export default function RecoverScreen() {
         keyboardShouldPersistTaps="handled"
         contentContainerStyle={{ paddingHorizontal: space.md, paddingBottom: space.xxl, gap: space.lg }}
       >
-        <HeroBanner kicker={t('recover')} title={t('dashReadiness')} detail={t('insightReady')} />
+        <HeroBanner kicker={t('recover')} title={t('dashReadiness')} detail={t('recoverLead')} />
         {loading ? <ActivityIndicator color={colors.textSecondary} /> : null}
         {error ? (
           <Glass>

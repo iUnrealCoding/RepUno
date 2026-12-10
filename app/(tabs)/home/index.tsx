@@ -1,4 +1,4 @@
-import { Stack, router, useFocusEffect } from 'expo-router';
+import { router, useFocusEffect } from 'expo-router';
 import { useCallback, useState } from 'react';
 import { RefreshControl, ScrollView, View } from 'react-native';
 import Animated, { FadeIn } from 'react-native-reanimated';
@@ -6,16 +6,15 @@ import Animated, { FadeIn } from 'react-native-reanimated';
 import { getCheckIn } from '@/db/checkin';
 import { activeWorkout, listFinishedWorkouts, listRoutines, type Routine } from '@/db/train';
 import { listEntries, listMeals } from '@/db/user';
-import { mealTitle } from '@/db/types';
-import { addDays, todayISO } from '@/features/dates';
+import { addDays, formatDay, todayISO } from '@/features/dates';
 import { currentStreak, daysBetween } from '@/features/home/summary';
 import { readinessScore } from '@/features/recover/score';
 import { useApp } from '@/features/state';
 import { formatEnergy } from '@/features/units/convert';
 import { Glass } from '@/ui/glass';
 import { ActivityRings, GlowRing } from '@/ui/glow-ring';
-import { MeshBackdrop } from '@/ui/hero';
-import { MuscleMap } from '@/ui/muscle-map';
+import { DisplayHeader, MeshBackdrop } from '@/ui/hero';
+import { MealGlyph } from '@/ui/glyphs';
 import { PressableScale } from '@/ui/pressable';
 import { EmptyState, Skeleton } from '@/ui/system';
 import { AppText } from '@/ui/text';
@@ -31,10 +30,11 @@ type Dash = {
   streak: number;
   weekWorkouts: number;
   weekDaysLogged: number;
-  logged: boolean[];
+  dayKcal: number[];
+  dayLabel: string[];
   routineName: string | null;
   readiness: number | null;
-  meals: { name: string; kcal: number }[];
+  meals: { key: string; kcal: number }[];
 };
 
 export default function HomeScreen() {
@@ -68,12 +68,12 @@ export default function HomeScreen() {
 
   return (
     <>
-      <Stack.Title large>{t('home')}</Stack.Title>
       <ScrollView
         contentInsetAdjustmentBehavior="automatic"
         refreshControl={<RefreshControl refreshing={loading && data != null} onRefresh={load} tintColor={rings.calories} />}
         contentContainerStyle={{ paddingHorizontal: space.md, paddingBottom: 160, gap: 12 }}
       >
+        <DisplayHeader title={t('home')} date={formatDay(todayISO(), language)} />
         {loading && !data ? <Skeleton height={280} /> : null}
         {error ? <EmptyState title={t('couldNotOpen')} body={error} action={t('retry')} onAction={load} /> : null}
         {data ? (
@@ -107,31 +107,33 @@ export default function HomeScreen() {
             </View>
             <Glass style={{ gap: 8 }}>
               <AppText variant="kicker" tone="secondary">{t('dashWeek')}</AppText>
-              <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'flex-end', height: 64 }}>
-                {data.logged.map((on, day) => (
-                  <View key={day} style={{ alignItems: 'center', gap: 6 }}>
-                    <View style={{ width: 18, height: on ? 40 : 10, borderRadius: 6, backgroundColor: on ? rings.calories : 'rgba(255,255,255,0.12)' }} />
-                    <AppText variant="caption2" tone="tertiary">{'MTWTFSS'[day]}</AppText>
-                  </View>
-                ))}
+              <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'flex-end', height: 88 }}>
+                {data.dayKcal.map((kcal, day) => {
+                  const peak = Math.max(...data.dayKcal, target, 1);
+                  return (
+                    <View key={day} style={{ alignItems: 'center', gap: 6 }}>
+                      <View style={{ width: 18, height: Math.max(8, (kcal / peak) * 56), borderRadius: 6, backgroundColor: kcal >= target * 0.9 ? rings.protein : rings.calories }} />
+                      <AppText variant="caption2" tone="tertiary">{data.dayLabel[day]}</AppText>
+                    </View>
+                  );
+                })}
               </View>
             </Glass>
             <PressableScale haptic="light" onPress={() => router.push(data.resumeId ? { pathname: '/workout', params: { id: String(data.resumeId) } } : '/(tabs)/train')}>
-              <Glass glow={rings.calories} style={{ flexDirection: 'row', gap: 12, alignItems: 'center' }}>
-                <MuscleMap compact muscle="chest" />
-                <View style={{ flex: 1, gap: 4 }}>
-                  <AppText variant="kicker" tone="secondary">{t('train')}</AppText>
-                  <AppText variant="title3">{data.resumeId ? t('resumeWorkout') : data.routineName ?? t('dashNoWorkout')}</AppText>
-                  <AppText variant="footnote" tone="secondary">{data.workoutTitle ?? t('benchRow')}</AppText>
-                </View>
-              </Glass>
+              <MeshBackdrop>
+                <AppText variant="kicker" style={{ color: 'rgba(255,255,255,0.72)' }}>{t('todayWorkout')}</AppText>
+                <AppText variant="title2" style={{ color: '#FFFFFF' }}>{data.routineName ?? t('pushDay')}</AppText>
+                <AppText variant="footnote" style={{ color: 'rgba(255,255,255,0.8)' }}>{t('benchRow')}</AppText>
+                <AppText variant="caption1" style={{ color: '#FFFFFF' }}>{data.workoutTitle ?? t('resumeWorkout')}</AppText>
+              </MeshBackdrop>
             </PressableScale>
-            <Glass style={{ gap: 10 }}>
+            <Glass style={{ gap: 12 }}>
               <AppText variant="kicker" tone="secondary">{t('nutrition')}</AppText>
               {data.meals.map((meal) => (
-                <View key={meal.name} style={{ flexDirection: 'row', justifyContent: 'space-between' }}>
-                  <AppText variant="body">{meal.name}</AppText>
-                  <AppText variant="body" tone="secondary">{Math.round(meal.kcal)}</AppText>
+                <View key={meal.key} style={{ flexDirection: 'row', alignItems: 'center', gap: 10 }}>
+                  <MealGlyph name={meal.key} />
+                  <AppText variant="body" style={{ flex: 1 }}>{mealLabel(meal.key, t)}</AppText>
+                  <AppText variant="body" tone="secondary">{Math.round(meal.kcal)} kcal</AppText>
                 </View>
               ))}
             </Glass>
@@ -151,6 +153,11 @@ export default function HomeScreen() {
       </ScrollView>
     </>
   );
+}
+
+function mealLabel(key: string, t: (name: 'breakfast' | 'lunch' | 'dinner' | 'snacks') => string): string {
+  if (key === 'breakfast' || key === 'lunch' || key === 'dinner' || key === 'snacks') return t(key);
+  return key;
 }
 
 function Legend({ color, label, value }: { color: string; label: string; value: string }) {
@@ -225,11 +232,12 @@ async function loadDash(): Promise<Dash> {
     streak: currentStreak(activeDates, today),
     weekWorkouts,
     weekDaysLogged: activeDates.length,
-    logged: week.map((_date, index) => (days[index]?.length ?? 0) > 0),
+    dayKcal: days.map((entries) => entries.reduce((total, entry) => total + (entry.values.kcal ?? 0), 0)),
+    dayLabel: week.map((iso) => 'SMTWTFS'[new Date(Number(iso.slice(0, 4)), Number(iso.slice(5, 7)) - 1, Number(iso.slice(8, 10))).getDay()]),
     routineName: routine?.name ?? null,
     meals: meals.map((meal) => ({
-      name: mealTitle(meal, (key) => key),
-      kcal: todayEntries.filter((entry) => entry.mealId === meal.id).reduce((sum, entry) => sum + (entry.values.kcal ?? 0), 0),
+      key: meal.nameKey ?? 'snacks',
+      kcal: todayEntries.filter((entry) => entry.mealId === meal.id).reduce((total, entry) => total + (entry.values.kcal ?? 0), 0),
     })),
     readiness: checkin
       ? readinessScore({

@@ -66,7 +66,7 @@ export default function ScoreScreen() {
     <>
       <Stack.Title large>{t('scoreTitle')}</Stack.Title>
       <ScrollView contentInsetAdjustmentBehavior="automatic" contentContainerStyle={{ paddingHorizontal: space.md, paddingBottom: space.xxl, gap: space.lg }}>
-        <HeroBanner kicker="UnoRep" title={t('scoreTitle')} detail={t('insightReady')} />
+        <HeroBanner kicker="UnoRep" title={t('scoreTitle')} detail={t('scoreLead')} />
         {loading ? <ActivityIndicator color={colors.textSecondary} /> : null}
         {error ? (
           <Glass>

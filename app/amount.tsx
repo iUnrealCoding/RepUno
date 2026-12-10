@@ -4,7 +4,7 @@ import { ScrollView, TextInput, View } from 'react-native';
 
 import { loadFood, relatedFoods } from '@/db/food';
 import { getEntry, insertEntry, isFavourite, listMeals, setFavourite, touchRecent, updateEntry } from '@/db/user';
-import type { CatalogSource, FoodDetail, Meal } from '@/db/types';
+import { mealTitle, type CatalogSource, type FoodDetail, type Meal } from '@/db/types';
 import { preparationOf } from '@/features/food/prep';
 import { useApp } from '@/features/state';
 import { scalePer100 } from '@/features/nutrition/nutrients';
@@ -12,6 +12,7 @@ import { formatNumber, parseDecimal } from '@/features/units/convert';
 import { todayISO } from '@/features/dates';
 import { Button } from '@/ui/button';
 import { Glass } from '@/ui/glass';
+import { MeshBackdrop } from '@/ui/hero';
 import { MacroSplit } from '@/ui/macro-split';
 import { PressableScale } from '@/ui/pressable';
 import { AppText } from '@/ui/text';
@@ -184,13 +185,20 @@ export default function AmountScreen() {
           </View>
         ) : null}
 
+        <MeshBackdrop>
+          <AppText variant="kicker" style={{ color: 'rgba(255,255,255,0.72)' }}>{active?.brand ?? t('amount')}</AppText>
+          <AppText variant="title1" style={{ color: '#FFFFFF' }}>{active?.name ?? t('amount')}</AppText>
+        </MeshBackdrop>
+        <AppText variant="kicker" tone="secondary">{t('grams')}</AppText>
         <TextInput
           value={amount}
           onChangeText={setAmount}
           keyboardType="decimal-pad"
+          accessibilityLabel={t('grams')}
           placeholderTextColor={colors.textTertiary}
           style={{ color: colors.textPrimary, fontSize: 56, fontWeight: '700', fontVariant: ['tabular-nums'] }}
         />
+        <AppText variant="footnote" tone="secondary">{amount || '0'} g</AppText>
         <View style={{ flexDirection: 'row', gap: 8 }}>
           <Chip label={t('grams')} selected={mode === 'grams'} onPress={() => setMode('grams')} />
           <Chip label={t('serving')} selected={mode === 'serving'} onPress={() => setMode('serving')} />
@@ -226,11 +234,11 @@ export default function AmountScreen() {
         <AppText variant="footnote" tone="secondary">
           {t('meals')}
         </AppText>
-        <View style={{ gap: 8 }}>
+        <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>
           {meals.map((meal) => (
             <Chip
               key={meal.id}
-              label={meal.customName || meal.nameKey || String(meal.id)}
+              label={mealTitle(meal, t)}
               selected={String(meal.id) === mealId}
               onPress={() => setMealId(String(meal.id))}
             />
@@ -241,7 +249,7 @@ export default function AmountScreen() {
             {error}
           </AppText>
         ) : null}
-        <Button label={params.entryId ? t('updateEntry') : t('saveEntry')} onPress={() => void save()} />
+        <Button label={params.entryId ? t('updateEntry') : `${t('saveEntry')} · ${formatNumber(preview?.kcal ?? 0, 0, language)} ${t('kcal')}`} onPress={() => void save()} />
       </ScrollView>
     </>
   );

@@ -21,11 +21,11 @@ import { suggestOverload } from '@/features/train/programs';
 import { clearRestNotification, scheduleRestEnd } from '@/features/train/rest';
 import { useApp } from '@/features/state';
 import { parseDecimal } from '@/features/units/convert';
+import { volumeKg } from '@/features/train/e1rm';
 import { Button } from '@/ui/button';
 import { Glass } from '@/ui/glass';
 import { GlowRing } from '@/ui/glow-ring';
 import { SwipeRow } from '@/ui/system';
-import { Icon } from '@/ui/icon';
 import { PressableScale } from '@/ui/pressable';
 import { AppText } from '@/ui/text';
 import { colors, space } from '@/ui/theme';
@@ -135,12 +135,18 @@ export default function WorkoutScreen() {
 
   return (
     <>
-      <Stack.Title large>{clock(elapsed)}</Stack.Title>
+      <Stack.Screen options={{ headerShown: false }} />
       <ScrollView
         contentInsetAdjustmentBehavior="automatic"
         keyboardShouldPersistTaps="handled"
-        contentContainerStyle={{ paddingHorizontal: space.md, paddingBottom: 140, gap: space.lg }}
+        contentContainerStyle={{ paddingHorizontal: space.md, paddingBottom: 180, gap: space.md }}
       >
+        <AppText variant="kicker" tone="secondary">{t('train')}</AppText>
+        <AppText variant="largeTitle">{clock(elapsed)}</AppText>
+        <AppText variant="footnote" tone="secondary">{Math.round(sets.reduce((sum, set) => sum + volumeKg(set.weightKg, set.reps, set.warmup), 0))} {t('kgLabel')} · {sets.length}</AppText>
+        <View style={{ flexDirection: 'row', gap: 6 }}>
+          {keys.map((key, index) => <View key={key} style={{ width: 8, height: 8, borderRadius: 4, backgroundColor: index === 0 ? colors.accent : colors.separator }} />)}
+        </View>
         {keys.length === 0 ? (
           <AppText variant="body" tone="secondary">
             {t('emptyWorkout')}
@@ -163,50 +169,25 @@ export default function WorkoutScreen() {
                   {t('overloadHint')} {suggestOverload(last)} {t('kgLabel')}
                 </AppText>
               ) : null}
-              {logged.map((set) => (
+              <View style={{ flexDirection: 'row' }}>
+                {[t('set'), t('previousSession'), t('kgLabel'), t('reps'), '✓'].map((label) => (
+                  <AppText key={label} variant="caption2" tone="tertiary" style={{ flex: 1 }}>{label}</AppText>
+                ))}
+              </View>
+              {logged.map((set, index) => (
                 <SwipeRow key={set.id} onDelete={() => void deleteSet(set.id).then(reload)}>
-                <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8, minHeight: 48 }}>
-                  <AppText variant="body" style={{ flex: 1 }}>
-                    {setLine(set)}
-                    {set.rpe != null ? `  RPE ${set.rpe}` : ''}
-                  </AppText>
-                  <PressableScale
-                    accessibilityLabel={t('delete')}
-                    haptic="medium"
-                    onPress={() => {
-                      void deleteSet(set.id).then(reload);
-                    }}
-                  >
-                    <Icon name="trash" color={colors.textTertiary} size={18} />
-                  </PressableScale>
-                </View>
+                  <View style={{ flexDirection: 'row', minHeight: 48, alignItems: 'center', borderRadius: 12, backgroundColor: 'rgba(146,232,42,0.12)' }}>
+                    <AppText variant="body" style={{ flex: 1 }}>{index + 1}</AppText>
+                    <AppText variant="caption1" tone="secondary" style={{ flex: 1 }}>{last[index] ? setLine(last[index]) : '—'}</AppText>
+                    <AppText variant="headline" style={{ flex: 1 }}>{set.weightKg ?? 0}</AppText>
+                    <AppText variant="headline" style={{ flex: 1 }}>{set.reps ?? 0}</AppText>
+                    <AppText variant="headline" tone="exercise" style={{ flex: 1 }}>✓</AppText>
+                  </View>
                 </SwipeRow>
               ))}
               <View style={{ flexDirection: 'row', gap: 8 }}>
-                <TextInput
-                  value={form.weight}
-                  onChangeText={(weight) => setDraft((value) => ({ ...value, [key]: { ...form, weight } }))}
-                  placeholder={t('kgLabel')}
-                  placeholderTextColor={colors.textTertiary}
-                  keyboardType="decimal-pad"
-                  style={[field, { flex: 1 }]}
-                />
-                <TextInput
-                  value={form.reps}
-                  onChangeText={(reps) => setDraft((value) => ({ ...value, [key]: { ...form, reps } }))}
-                  placeholder={t('reps')}
-                  placeholderTextColor={colors.textTertiary}
-                  keyboardType="number-pad"
-                  style={[field, { flex: 1 }]}
-                />
-                <TextInput
-                  value={form.rpe}
-                  onChangeText={(rpe) => setDraft((value) => ({ ...value, [key]: { ...form, rpe } }))}
-                  placeholder={t('rpe')}
-                  placeholderTextColor={colors.textTertiary}
-                  keyboardType="decimal-pad"
-                  style={[field, { flex: 1 }]}
-                />
+                <Stepper label={t('kgLabel')} value={form.weight} step={2.5} onChange={(weight) => setDraft((value) => ({ ...value, [key]: { ...form, weight } }))} />
+                <Stepper label={t('reps')} value={form.reps} step={1} onChange={(reps) => setDraft((value) => ({ ...value, [key]: { ...form, reps } }))} />
               </View>
               <PressableScale
                 haptic="selection"
@@ -255,25 +236,31 @@ export default function WorkoutScreen() {
       </ScrollView>
       {remain > 0 ? (
         <View style={restBar}>
-          <GlowRing progress={Math.min(1, remain / 90)} color={colors.stand} size={72} stroke={8} label={t('rest')}>
-            <AppText variant="caption1">{clock(remain * 1000)}</AppText>
+          <GlowRing progress={Math.min(1, remain / REST_SECONDS)} color={colors.stand} size={160} stroke={14} label={t('rest')}>
+            <AppText variant="title1">{clock(remain * 1000)}</AppText>
           </GlowRing>
-          <View style={{ flex: 1, gap: 4 }}>
-            <AppText variant="headline">{t('rest')}</AppText>
-            <PressableScale
-              haptic="selection"
-              onPress={() => {
-                restUntil.current = null;
-                setRemain(0);
-                void clearRestNotification();
-              }}
-            >
-              <AppText variant="body" tone="accent">{t('skipRest')}</AppText>
-            </PressableScale>
+          <View style={{ flexDirection: 'row', gap: 12 }}>
+            <PressableScale haptic="selection" onPress={() => { restUntil.current = (restUntil.current ?? Date.now()) - 15000; }}><AppText variant="headline">−15s</AppText></PressableScale>
+            <PressableScale haptic="selection" onPress={() => { restUntil.current = (restUntil.current ?? Date.now()) + 15000; }}><AppText variant="headline">+15s</AppText></PressableScale>
+            <PressableScale haptic="medium" onPress={() => { restUntil.current = null; setRemain(0); void clearRestNotification(); }}><AppText variant="headline" tone="accent">{t('skipRest')}</AppText></PressableScale>
           </View>
         </View>
       ) : null}
     </>
+  );
+}
+
+function Stepper({ label, value, step, onChange }: { label: string; value: string; step: number; onChange: (next: string) => void }) {
+  const current = Number(value) || 0;
+  return (
+    <View style={{ flex: 1, gap: 4 }}>
+      <AppText variant="caption2" tone="tertiary">{label}</AppText>
+      <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', minHeight: 52, borderRadius: 16, borderWidth: 1, borderColor: colors.separator, paddingHorizontal: 8 }}>
+        <PressableScale haptic="selection" onPress={() => onChange(String(Math.max(0, current - step)))}><AppText variant="title3">−</AppText></PressableScale>
+        <TextInput value={value} onChangeText={onChange} keyboardType="decimal-pad" placeholder="0" placeholderTextColor={colors.textTertiary} style={{ color: colors.textPrimary, fontSize: 22, fontWeight: '700', minWidth: 48, textAlign: 'center' }} />
+        <PressableScale haptic="selection" onPress={() => onChange(String(current + step))}><AppText variant="title3">+</AppText></PressableScale>
+      </View>
+    </View>
   );
 }
 
@@ -295,15 +282,12 @@ const field = {
 
 const restBar = {
   position: 'absolute' as const,
-  left: 16,
-  right: 16,
-  bottom: 24,
-  padding: 12,
-  borderRadius: 28,
-  borderWidth: 1,
-  borderColor: colors.separator,
-  backgroundColor: colors.canvas,
-  flexDirection: 'row' as const,
+  left: 0,
+  right: 0,
+  bottom: 0,
+  top: 0,
+  backgroundColor: 'rgba(0,0,0,0.82)',
   alignItems: 'center' as const,
-  gap: 12,
+  justifyContent: 'center' as const,
+  gap: 24,
 };

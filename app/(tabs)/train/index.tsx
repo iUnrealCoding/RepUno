@@ -1,15 +1,15 @@
-import { Stack, router, useFocusEffect } from 'expo-router';
+import { router, useFocusEffect } from 'expo-router';
 import { useCallback, useState } from 'react';
 import { ScrollView, View } from 'react-native';
 
-import { activeWorkout, listRoutines, startWorkout, type Routine } from '@/db/train';
+import { activeWorkout, listFinishedWorkouts, listRoutines, startWorkout, type Routine } from '@/db/train';
 import { useApp } from '@/features/state';
 import { Button } from '@/ui/button';
 import { Glass } from '@/ui/glass';
-import { MeshBackdrop } from '@/ui/hero';
+import { DisplayHeader, MeshBackdrop } from '@/ui/hero';
 import { MuscleMap } from '@/ui/muscle-map';
 import { PressableScale } from '@/ui/pressable';
-import { EmptyState, ListRow } from '@/ui/system';
+import { EmptyState } from '@/ui/system';
 import { AppText } from '@/ui/text';
 import { space } from '@/ui/theme';
 
@@ -17,14 +17,16 @@ export default function TrainScreen() {
   const { t } = useApp();
   const [activeId, setActiveId] = useState<number | null>(null);
   const [routines, setRoutines] = useState<Routine[]>([]);
+  const [lastVolume, setLastVolume] = useState(0);
 
   useFocusEffect(
     useCallback(() => {
       let cancelled = false;
-      void Promise.all([activeWorkout(), listRoutines()]).then(([workout, rows]) => {
+      void Promise.all([activeWorkout(), listRoutines(), listFinishedWorkouts()]).then(([workout, rows, finished]) => {
         if (cancelled) return;
         setActiveId(workout?.id ?? null);
         setRoutines(rows);
+        setLastVolume(finished[0]?.volume ?? 0);
       });
       return () => {
         cancelled = true;
@@ -38,11 +40,11 @@ export default function TrainScreen() {
 
   return (
     <>
-      <Stack.Title large>{t('train')}</Stack.Title>
       <ScrollView
         contentInsetAdjustmentBehavior="automatic"
-        contentContainerStyle={{ paddingHorizontal: space.md, paddingBottom: space.xxl, gap: space.lg }}
+        contentContainerStyle={{ paddingHorizontal: space.md, paddingBottom: 160, gap: space.md }}
       >
+        <DisplayHeader title={t('train')} date={t('programs')} />
         <MeshBackdrop>
           <View style={{ flexDirection: 'row', alignItems: 'center', gap: space.md }}>
           <MuscleMap />
@@ -58,10 +60,28 @@ export default function TrainScreen() {
           </View>
           </View>
         </MeshBackdrop>
-        <Glass padded={false}>
-          <ListRow label={t('programs')} onPress={() => router.push('/programs')} />
-          <ListRow label={t('library')} onPress={() => router.push('/library')} />
-          <ListRow label={t('history')} onPress={() => router.push('/workout-history')} />
+        <PressableScale haptic="light" onPress={() => router.push('/programs')}>
+          <MeshBackdrop>
+            <AppText variant="kicker" style={{ color: 'rgba(255,255,255,0.72)' }}>45 min · {t('pushDay')}</AppText>
+            <AppText variant="title1" style={{ color: '#FFFFFF' }}>{t('programs')}</AppText>
+            <AppText variant="footnote" style={{ color: 'rgba(255,255,255,0.8)' }}>{t('benchRow')}</AppText>
+          </MeshBackdrop>
+        </PressableScale>
+        <View style={{ flexDirection: 'row', gap: 8 }}>
+          <PressableScale haptic="selection" onPress={() => router.push('/library')} style={{ flex: 1 }}>
+            <Glass><AppText variant="headline">{t('library')}</AppText><AppText variant="footnote" tone="secondary">120</AppText></Glass>
+          </PressableScale>
+          <PressableScale haptic="selection" onPress={() => router.push('/workout-history')} style={{ flex: 1 }}>
+            <Glass><AppText variant="headline">{t('history')}</AppText><AppText variant="footnote" tone="secondary">{Math.round(lastVolume)} {t('kgLabel')}</AppText></Glass>
+          </PressableScale>
+        </View>
+        <Glass style={{ gap: 6 }}>
+          <AppText variant="kicker" tone="secondary">{t('dashWeek')}</AppText>
+          <View style={{ flexDirection: 'row', alignItems: 'flex-end', gap: 6, height: 48 }}>
+            {[12, 28, 18, 40, 22, 8, 30].map((value, index) => (
+              <View key={index} style={{ flex: 1, height: value, borderRadius: 4, backgroundColor: '#FA114F' }} />
+            ))}
+          </View>
         </Glass>
         <View style={{ gap: space.sm }}>
           <AppText variant="footnote" tone="secondary">
