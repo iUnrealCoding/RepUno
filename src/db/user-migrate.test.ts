@@ -2,8 +2,9 @@ import { USER_SCHEMA_VERSION, migrationSql, versionsToApply } from './user-migra
 
 describe('user database migrations', () => {
   it('applies version 1 on a new log and nothing when the log is current', () => {
-    expect(versionsToApply(0, USER_SCHEMA_VERSION)).toEqual([1, 2, 3, 4]);
-    expect(versionsToApply(1, USER_SCHEMA_VERSION)).toEqual([2, 3, 4]);
+    expect(versionsToApply(0, USER_SCHEMA_VERSION)).toEqual([1, 2, 3, 4, 5]);
+    expect(migrationSql(5)).toContain('CREATE TABLE IF NOT EXISTS achievements');
+    expect(versionsToApply(1, USER_SCHEMA_VERSION)).toEqual([2, 3, 4, 5]);
     expect(migrationSql(3)).toContain('CREATE TABLE IF NOT EXISTS body_weight');
     expect(migrationSql(4)).toContain('CREATE TABLE IF NOT EXISTS checkins');
     expect(migrationSql(3)).toContain('CREATE TABLE IF NOT EXISTS progress_photos');

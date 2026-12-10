@@ -277,6 +277,11 @@ const en = {
   prTimeline: 'PR timeline',
   nutritionAdherence: 'Nutrition on target',
   analyticsEmpty: 'Finish a few sessions and this fills in.',
+  scoreTitle: 'UnoRep Score',
+  scoreTrain: 'Training',
+  scoreFood: 'Nutrition',
+  scoreRecover: 'Recovery',
+  badgeUnlocked: 'Badge',
 } as const;
 
 export type CopyKey = keyof typeof en;
@@ -558,6 +563,11 @@ const de: Record<CopyKey, string> = {
   prTimeline: 'PR-Verlauf',
   nutritionAdherence: 'Ernährung im Ziel',
   analyticsEmpty: 'Ein paar Einheiten, dann füllt sich das.',
+  scoreTitle: 'UnoRep Score',
+  scoreTrain: 'Training',
+  scoreFood: 'Ernährung',
+  scoreRecover: 'Erholung',
+  badgeUnlocked: 'Abzeichen',
 };
 
 export function translate(lang: Lang, key: CopyKey): string {

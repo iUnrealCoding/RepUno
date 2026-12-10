@@ -10,6 +10,12 @@ export type StoredCheckIn = {
   soreness: Record<string, number>;
 };
 
+export async function countCheckIns(): Promise<number> {
+  const db = await userDatabase();
+  const row = await db.getFirstAsync<{ n: number }>('SELECT COUNT(*) AS n FROM checkins');
+  return row?.n ?? 0;
+}
+
 export async function getCheckIn(date: string): Promise<StoredCheckIn | null> {
   const db = await userDatabase();
   const row = await db.getFirstAsync<{

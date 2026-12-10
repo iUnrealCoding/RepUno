@@ -137,6 +137,7 @@ export default function HomeScreen() {
               <Action label={t('dashLogFood')} onPress={() => router.push('/(tabs)/nutrition')} />
               <Action label={t('dashStartTrain')} onPress={() => router.push('/(tabs)/train')} />
               <Action label={t('dashWeighIn')} onPress={() => router.push('/(tabs)/progress')} />
+              <Action label={t('scoreTitle')} onPress={() => router.push('/score')} />
             </Glass>
           </Animated.View>
         ) : null}

@@ -3,7 +3,7 @@
  * log schema changes. Those migrations ship in JavaScript, so they do not need a new IPA.
  * Version 1 is the schema this app already creates.
  */
-export const USER_SCHEMA_VERSION = 4;
+export const USER_SCHEMA_VERSION = 5;
 
 const MIGRATIONS: Record<number, string> = {
   1: `
@@ -157,6 +157,12 @@ CREATE TABLE IF NOT EXISTS checkins (
   energy INTEGER,
   soreness_json TEXT NOT NULL DEFAULT '{}',
   created_at INTEGER NOT NULL
+);
+`,
+  5: `
+CREATE TABLE IF NOT EXISTS achievements (
+  id TEXT PRIMARY KEY,
+  unlocked_at INTEGER NOT NULL
 );
 `,
 };
