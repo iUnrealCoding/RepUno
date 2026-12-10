@@ -15,9 +15,11 @@ import { useColors } from '@/ui/theme-context';
 export default function SettingsScreen() {
   const { t, profile, language, saveProfile, setLanguage, foodKind } = useApp();
   const { preference, setAppearance } = useAppearance();
+  const colors = useColors();
   const auth = useAuth();
   if (!profile) return null;
   const energy = profile.unitEnergy;
+  const initial = (auth.email ?? 'A').slice(0, 1).toUpperCase();
   return (
     <>
       <ScrollView
@@ -26,14 +28,37 @@ export default function SettingsScreen() {
       >
         <DisplayHeader title={t('profile')} date={t('settings')} />
         <Glass>
-          <Row label={t('account')} value={auth.email ?? t('guest')} onPress={() => router.push('/account')} />
-          <Row label={t('coach')} onPress={() => router.push('/coach')} />
-          <Row label={t('community')} onPress={() => router.push('/community')} />
-          <Row label={t('plans')} onPress={() => router.push('/plans')} />
-          {auth.role === 'trainer' || auth.role === 'admin' ? <Row label={t('trainer')} onPress={() => router.push('/trainer')} /> : null}
-          {auth.role === 'admin' ? <Row label={t('admin')} onPress={() => router.push('/admin')} /> : null}
-          <Row label={t('editGoals')} value={`${formatEnergy(profile.kcalTarget, energy, language)} ${energy === 'kj' ? t('kj') : t('kcal')}`} onPress={() => router.push('/goals')} />
-          <Row label={t('meals')} onPress={() => router.push('/meals')} />
+          <View style={{ flexDirection: 'row', alignItems: 'center', gap: 16 }}>
+            <View style={{ width: 76, height: 76, borderRadius: 38, borderWidth: 3, borderColor: colors.accent, alignItems: 'center', justifyContent: 'center' }}>
+              <View style={{ width: 62, height: 62, borderRadius: 31, backgroundColor: colors.accent, alignItems: 'center', justifyContent: 'center' }}>
+                <AppText variant="title2" tone="onAccent">{initial}</AppText>
+              </View>
+            </View>
+            <View style={{ flex: 1, flexDirection: 'row', justifyContent: 'space-between' }}>
+              <View>
+                <AppText variant="title3">{formatEnergy(profile.kcalTarget, energy, language)}</AppText>
+                <AppText variant="caption2" tone="tertiary">{energy === 'kj' ? t('kj') : t('kcal')}</AppText>
+              </View>
+              <View>
+                <AppText variant="title3">{formatNumber(profile.weightKg, 1, language)}</AppText>
+                <AppText variant="caption2" tone="tertiary">{t('kg')}</AppText>
+              </View>
+              <View>
+                <AppText variant="title3">{profile.age}</AppText>
+                <AppText variant="caption2" tone="tertiary">{t('years')}</AppText>
+              </View>
+            </View>
+          </View>
+        </Glass>
+        <Glass>
+          <Row icon="👤" tint={colors.accent} label={t('account')} value={auth.email ?? t('guest')} onPress={() => router.push('/account')} />
+          <Row icon="✦" tint={colors.move} label={t('coach')} onPress={() => router.push('/coach')} />
+          <Row icon="◎" tint={colors.stand} label={t('community')} onPress={() => router.push('/community')} />
+          <Row icon="◈" tint={colors.exercise} label={t('plans')} onPress={() => router.push('/plans')} />
+          {auth.role === 'trainer' || auth.role === 'admin' ? <Row icon="👥" tint={colors.stand} label={t('trainer')} onPress={() => router.push('/trainer')} /> : null}
+          {auth.role === 'admin' ? <Row icon="⚙" tint={colors.move} label={t('admin')} onPress={() => router.push('/admin')} /> : null}
+          <Row icon="◎" tint="#FFD60A" label={t('editGoals')} value={`${formatEnergy(profile.kcalTarget, energy, language)} ${energy === 'kj' ? t('kj') : t('kcal')}`} onPress={() => router.push('/goals')} />
+          <Row icon="🍴" tint={colors.accent} label={t('meals')} onPress={() => router.push('/meals')} />
         </Glass>
 
         <View style={{ gap: space.sm }}>
@@ -100,20 +125,16 @@ export default function SettingsScreen() {
         </View>
 
         <Glass>
-          <Row
-            label={t('database')}
-            value={foodKind === 'full' ? t('dbFull') : t('dbSample')}
-            onPress={() => router.push('/database')}
-          />
-          <Row label={t('reminders')} onPress={() => router.push('/reminders')} />
-          <Row label={t('privacy')} onPress={() => router.push('/privacy')} />
-          <Row label={t('backup')} onPress={() => router.push('/backup')} />
-          <Row label={t('healthImport')} onPress={() => router.push('/health-import')} />
-          <Row label={t('csv')} onPress={() => router.push('/csv')} />
-          <Row label={t('updates')} onPress={() => router.push('/updates')} />
-          <Row label={t('academy')} onPress={() => router.push('/academy')} />
-          <Row label={t('scoreTitle')} onPress={() => router.push('/score')} />
-          <Row label={t('about')} onPress={() => router.push('/about')} />
+          <Row icon="▤" tint={colors.stand} label={t('database')} value={foodKind === 'full' ? t('dbFull') : t('dbSample')} onPress={() => router.push('/database')} />
+          <Row icon="◷" tint={colors.accent} label={t('reminders')} onPress={() => router.push('/reminders')} />
+          <Row icon="⚑" tint={colors.move} label={t('privacy')} onPress={() => router.push('/privacy')} />
+          <Row icon="⬇" tint={colors.exercise} label={t('backup')} onPress={() => router.push('/backup')} />
+          <Row icon="♡" tint={colors.move} label={t('healthImport')} onPress={() => router.push('/health-import')} />
+          <Row icon="≡" tint={colors.stand} label={t('csv')} onPress={() => router.push('/csv')} />
+          <Row icon="↻" tint={colors.accent} label={t('updates')} onPress={() => router.push('/updates')} />
+          <Row icon="☰" tint="#FFD60A" label={t('academy')} onPress={() => router.push('/academy')} />
+          <Row icon="★" tint={colors.exercise} label={t('scoreTitle')} onPress={() => router.push('/score')} />
+          <Row icon="i" tint={colors.stand} label={t('about')} onPress={() => router.push('/about')} />
         </Glass>
         <AppText variant="caption1" tone="tertiary">
           {t('disclaimer')}
@@ -126,14 +147,16 @@ export default function SettingsScreen() {
   );
 }
 
-function Row({ label, value, onPress }: { label: string; value?: string; onPress: () => void }) {
+function Row({ icon, tint, label, value, onPress }: { icon: string; tint: string; label: string; value?: string; onPress: () => void }) {
   return (
-    <PressableScale feedback="row" haptic="selection" onPress={onPress} style={{ paddingVertical: 6 }}>
-      <View style={{ flexDirection: 'row', justifyContent: 'space-between', gap: 12 }}>
-        <AppText variant="body">{label}</AppText>
-        <AppText variant="body" tone="secondary">
-          {value ?? ''}
-        </AppText>
+    <PressableScale feedback="row" haptic="selection" onPress={onPress} style={{ paddingVertical: 8 }}>
+      <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12 }}>
+        <View style={{ width: 32, height: 32, borderRadius: 8, backgroundColor: tint, alignItems: 'center', justifyContent: 'center' }}>
+          <AppText variant="caption1" tone="onAccent">{icon}</AppText>
+        </View>
+        <AppText variant="body" style={{ flex: 1 }}>{label}</AppText>
+        <AppText variant="footnote" tone="secondary">{value ?? ''}</AppText>
+        <AppText variant="title3" tone="tertiary">›</AppText>
       </View>
     </PressableScale>
   );

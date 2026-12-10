@@ -25,10 +25,11 @@ export function NutrientBar({
   const fill = useAnimatedStyle(() => ({
     width: `${width.get() * 100}%`,
   }));
+  const byPercent = fraction >= 1 ? colors.exercise : fraction >= 0.5 ? colors.stand : colors.move;
   return (
     <View
       style={{
-        height: 6,
+        height: 10,
         borderRadius: 999,
         backgroundColor: colors.separator,
         overflow: 'hidden',
@@ -37,9 +38,9 @@ export function NutrientBar({
       <Animated.View
         style={[
           {
-            height: 6,
+            height: 10,
             borderRadius: 999,
-            backgroundColor: over ? colors.move : (color ?? withAlpha('#FFFFFF', 0.88)),
+            backgroundColor: over ? colors.move : fraction > 0 ? byPercent : (color ?? withAlpha('#FFFFFF', 0.88)),
           },
           fill,
         ]}

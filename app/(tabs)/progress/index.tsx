@@ -6,7 +6,7 @@ import { useCallback, useState } from 'react';
 import { ActivityIndicator, ScrollView, TextInput, View } from 'react-native';
 
 import { addMeasurement, addPhoto, addWeight, listMeasurements, listPhotos, listWeights, type Measurement, type ProgressPhoto, type WeightPoint } from '@/db/body';
-import { todayISO } from '@/features/dates';
+import { addDays, todayISO } from '@/features/dates';
 import { useApp } from '@/features/state';
 import { formatNumber, parseDecimal } from '@/features/units/convert';
 import { Button } from '@/ui/button';
@@ -29,6 +29,7 @@ export default function ProgressScreen() {
   const [selected, setSelected] = useState<number[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
+  const [span, setSpan] = useState<30 | 90 | 180 | 365>(90);
 
   const load = useCallback(() => {
     setError(null);
@@ -109,6 +110,8 @@ export default function ProgressScreen() {
   }
 
   const compared = photos.filter((photo) => selected.includes(photo.id));
+  const cutoff = addDays(todayISO(), -span);
+  const shownWeights = weights.filter((point) => point.date >= cutoff);
   const latest = measures[0];
 
   return (
@@ -145,18 +148,28 @@ export default function ProgressScreen() {
         </PressableScale>
         <Glass style={{ gap: space.sm }}>
           <AppText variant="headline">{t('bodyWeight')}</AppText>
-          {weights.length < 2 ? (
-            <AppText variant="body" tone="secondary">
-              {t('weightEmpty')}
-            </AppText>
+          <View style={{ flexDirection: 'row', gap: 8 }}>
+            {([['1M', 30], ['3M', 90], ['6M', 180], ['1Y', 365]] as const).map(([label, days]) => {
+              const selected = span === days;
+              return (
+                <PressableScale key={label} haptic="selection" onPress={() => setSpan(days)}>
+                  <View style={{ minWidth: 52, minHeight: 32, paddingHorizontal: 12, borderRadius: 16, alignItems: 'center', justifyContent: 'center', backgroundColor: selected ? colors.accent : colors.surfaceElevated }}>
+                    <AppText variant="footnote" tone={selected ? 'onAccent' : 'secondary'}>{label}</AppText>
+                  </View>
+                </PressableScale>
+              );
+            })}
+          </View>
+          {shownWeights.length < 2 ? (
+            <AppText variant="body" tone="secondary">{t('weightEmpty')}</AppText>
           ) : (
-            <LineChart values={weights.map((point) => point.kg)} color={colors.accent} />
+            <LineChart values={shownWeights.map((point) => point.kg)} color={colors.accent} />
           )}
-          {weights.length > 0 ? (
-            <AppText variant="footnote" tone="secondary">
-              {formatNumber(weights[weights.length - 1]?.kg ?? 0, 1, language)} kg
-            </AppText>
-          ) : null}
+          <View style={{ flexDirection: 'row', gap: 8 }}>
+            <Glass style={{ flex: 1 }}><AppText variant="caption2" tone="tertiary">{t('bodyWeight')}</AppText><AppText variant="title3">{formatNumber(shownWeights.at(-1)?.kg ?? 0, 1, language)}</AppText></Glass>
+            <Glass style={{ flex: 1 }}><AppText variant="caption2" tone="tertiary">{t('delta')}</AppText><AppText variant="title3">{formatNumber((shownWeights.at(-1)?.kg ?? 0) - (shownWeights[0]?.kg ?? 0), 1, language)}</AppText></Glass>
+            <Glass style={{ flex: 1 }}><AppText variant="caption2" tone="tertiary">{t('goal')}</AppText><AppText variant="title3">62</AppText></Glass>
+          </View>
           <TextInput value={kg} onChangeText={setKg} placeholder={t('kgLabel')} placeholderTextColor={colors.textTertiary} keyboardType="decimal-pad" style={field} />
           <Button label={t('dashWeighIn')} onPress={() => void saveWeight()} />
         </Glass>

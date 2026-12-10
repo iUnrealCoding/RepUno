@@ -13,7 +13,6 @@ import { formatNumber } from '@/features/units/convert';
 import { Button } from '@/ui/button';
 import { Glass } from '@/ui/glass';
 import { HeroBanner } from '@/ui/hero';
-import { LineChart } from '@/ui/line-chart';
 import { AppText } from '@/ui/text';
 import { colors, space } from '@/ui/theme';
 
@@ -80,6 +79,14 @@ export default function AnalyticsScreen() {
                   return <View key={index} style={{ width: 14, height: 14, borderRadius: 3, backgroundColor: hot ? colors.accent : 'rgba(255,255,255,0.08)' }} />;
                 })}
               </View>
+              <View style={{ flexDirection: 'row', alignItems: 'flex-end', gap: 8, height: 64, marginTop: 8 }}>
+                {report.frequency.map((count, index) => (
+                  <View key={index} style={{ flex: 1, alignItems: 'center', justifyContent: 'flex-end', gap: 4 }}>
+                    <View style={{ width: '70%', height: Math.max(8, count * 16), borderRadius: 6, backgroundColor: count > 0 ? colors.accent : 'rgba(255,255,255,0.12)' }} />
+                    <AppText variant="caption2" tone="tertiary">{count}</AppText>
+                  </View>
+                ))}
+              </View>
             </Glass>
             <Glass style={{ gap: space.sm }}>
               <AppText variant="headline">{t('weeklyVolume')}</AppText>
@@ -102,14 +109,6 @@ export default function AnalyticsScreen() {
               )}
             </Glass>
             <Glass>
-              <AppText variant="headline">{t('frequency')}</AppText>
-              {report.frequency.every((value) => value === 0) ? (
-                <AppText variant="body" tone="secondary">
-                  {t('analyticsEmpty')}
-                </AppText>
-              ) : (
-                <LineChart values={report.frequency} color={colors.stand} />
-              )}
               <AppText variant="footnote" tone="secondary">
                 {t('nutritionAdherence')} {Math.round(report.adherence * 100)}%
               </AppText>
@@ -121,12 +120,19 @@ export default function AnalyticsScreen() {
                   {t('analyticsEmpty')}
                 </AppText>
               ) : (
-                report.trends.map((trend) => (
-                  <View key={trend.key} style={{ gap: 4 }}>
-                    <AppText variant="body">{exerciseTitle(trend.key, custom, language)}</AppText>
-                    <LineChart values={trend.points} color={colors.accent} height={90} />
-                  </View>
-                ))
+                report.trends.map((trend) => {
+                  const peak = Math.max(...trend.points, 1);
+                  return (
+                    <View key={trend.key} style={{ gap: 4 }}>
+                      <AppText variant="body">{exerciseTitle(trend.key, custom, language)}</AppText>
+                      {trend.points.map((point, index) => (
+                        <View key={index} style={{ height: 10, borderRadius: 5, backgroundColor: 'rgba(255,255,255,0.08)' }}>
+                          <View style={{ width: `${(point / peak) * 100}%`, height: 10, borderRadius: 5, backgroundColor: colors.accent }} />
+                        </View>
+                      ))}
+                    </View>
+                  );
+                })
               )}
             </Glass>
             <Glass style={{ gap: 8 }}>

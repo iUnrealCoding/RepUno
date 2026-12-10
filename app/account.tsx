@@ -1,6 +1,6 @@
 import { Stack, router } from 'expo-router';
 import { useState } from 'react';
-import { Alert, ScrollView, TextInput } from 'react-native';
+import { Alert, ScrollView, TextInput, View, type TextInputProps } from 'react-native';
 
 import { exportBackup, importBackup, parseBackup } from '@/db/backup';
 import { useAuth } from '@/features/auth/session';
@@ -52,9 +52,6 @@ export default function AccountScreen() {
       <Stack.Title large>{t('account')}</Stack.Title>
       <ScrollView contentInsetAdjustmentBehavior="automatic" keyboardShouldPersistTaps="handled" contentContainerStyle={{ paddingHorizontal: space.md, paddingBottom: space.xxl, gap: space.md }}>
         <HeroBanner kicker={t('profile')} title={t('account')} detail={auth.email ?? t('guest')} />
-        <AppText variant="body" tone="secondary">
-          {auth.session ? auth.email ?? t('account') : t('guest')}
-        </AppText>
         {auth.session ? (
           <>
             <Button label={t('syncUp')} onPress={() => void syncNow()} />
@@ -64,13 +61,12 @@ export default function AccountScreen() {
           </>
         ) : (
           <>
-            <AppText variant="footnote" tone="secondary">{mode === 'email' ? t('email') : t('username')}</AppText>
             {mode === 'email' ? (
-              <TextInput value={email} onChangeText={setEmail} autoCapitalize="none" keyboardType="email-address" placeholder={t('email')} placeholderTextColor={colors.textTertiary} style={field} />
+              <IconField icon="✉" value={email} onChangeText={setEmail} autoCapitalize="none" keyboardType="email-address" placeholder={t('email')} />
             ) : (
-              <TextInput value={username} onChangeText={setUsername} autoCapitalize="none" placeholder={t('username')} placeholderTextColor={colors.textTertiary} style={field} />
+              <IconField icon="@" value={username} onChangeText={setUsername} autoCapitalize="none" placeholder={t('username')} />
             )}
-            <TextInput value={password} onChangeText={setPassword} secureTextEntry placeholder={t('password')} placeholderTextColor={colors.textTertiary} style={field} />
+            <IconField icon="●" value={password} onChangeText={setPassword} secureTextEntry placeholder={t('password')} />
             <Button
               label={t('signIn')}
               onPress={() => {
@@ -78,6 +74,7 @@ export default function AccountScreen() {
                 void run.then((error) => setMessage(error));
               }}
             />
+            <Button label={t('guest')} variant="plain" onPress={() => router.back()} />
             <Button
               label={t('signUp')}
               variant="secondary"
@@ -85,7 +82,6 @@ export default function AccountScreen() {
             />
             <Button label={t('forgotPassword')} variant="secondary" onPress={() => void auth.resetPassword(email).then((error) => setMessage(error ?? t('resetSent')))} />
             <Button label={mode === 'email' ? t('useUsername') : t('useEmail')} variant="secondary" onPress={() => setMode(mode === 'email' ? 'username' : 'email')} />
-            <Button label={t('guest')} variant="plain" onPress={() => router.back()} />
           </>
         )}
         {message ? <AppText variant="footnote" tone="secondary">{message}</AppText> : null}
@@ -94,4 +90,11 @@ export default function AccountScreen() {
   );
 }
 
-const field = { color: colors.textPrimary, fontSize: 17, minHeight: 44 };
+function IconField({ icon, ...props }: TextInputProps & { icon: string }) {
+  return (
+    <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10, backgroundColor: colors.surface, borderRadius: 16, paddingHorizontal: 14, minHeight: 52, borderWidth: 1, borderColor: colors.separator }}>
+      <AppText variant="body" tone="accent">{icon}</AppText>
+      <TextInput {...props} placeholderTextColor={colors.textTertiary} style={{ flex: 1, color: colors.textPrimary, fontSize: 17, height: 44 }} />
+    </View>
+  );
+}

@@ -1,6 +1,6 @@
 import { Stack } from 'expo-router';
 import { useEffect, useState } from 'react';
-import { Platform, ScrollView, TextInput } from 'react-native';
+import { Platform, ScrollView, TextInput, View, type TextInputProps } from 'react-native';
 
 import { useAuth } from '@/features/auth/session';
 import { useApp } from '@/features/state';
@@ -39,11 +39,18 @@ export default function TrainerScreen() {
     <>
       <Stack.Title large>{t('trainer')}</Stack.Title>
       <ScrollView contentInsetAdjustmentBehavior="automatic" keyboardShouldPersistTaps="handled" contentContainerStyle={{ paddingHorizontal: space.md, paddingBottom: space.xxl, gap: space.md }}>
-        <HeroBanner kicker={t('trainer')} title={t('assignProgram')} detail={t('noClients')} />
+        <HeroBanner kicker={t('trainer')} title={t('trainer')} detail={t('assignProgram')} />
+        {clients.length === 0 ? (
+          <Glass style={{ alignItems: 'center', gap: 8, paddingVertical: 28 }}>
+            <AppText variant="largeTitle">👥</AppText>
+            <AppText variant="title3">{t('noClients')}</AppText>
+            <AppText variant="footnote" tone="secondary">{t('programNotes')}</AppText>
+          </Glass>
+        ) : null}
         {error ? <AppText variant="footnote" tone="move">{error}</AppText> : null}
         <Glass style={{ gap: space.sm }}>
-          <TextInput value={clientId} onChangeText={setClientId} placeholder={t('clientId')} placeholderTextColor={colors.textTertiary} autoCapitalize="none" style={field} />
-          <TextInput value={note} onChangeText={setNote} placeholder={t('programNotes')} placeholderTextColor={colors.textTertiary} style={field} />
+          <IconField icon="@" value={clientId} onChangeText={setClientId} placeholder={t('clientId')} autoCapitalize="none" />
+          <IconField icon="✎" value={note} onChangeText={setNote} placeholder={t('programNotes')} />
           <Button
             label={t('assignProgram')}
             onPress={() => {
@@ -56,7 +63,6 @@ export default function TrainerScreen() {
             }}
           />
         </Glass>
-        {clients.length === 0 ? <AppText variant="body" tone="secondary">{t('noClients')}</AppText> : null}
         {clients.map((client) => (
           <Glass key={client.client_id}>
             <AppText variant="body">{client.client_id}</AppText>
@@ -67,4 +73,11 @@ export default function TrainerScreen() {
   );
 }
 
-const field = { color: colors.textPrimary, fontSize: 17, minHeight: 44 };
+function IconField({ icon, ...props }: TextInputProps & { icon: string }) {
+  return (
+    <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10, backgroundColor: colors.surface, borderRadius: 16, paddingHorizontal: 14, minHeight: 52, borderWidth: 1, borderColor: colors.separator }}>
+      <AppText variant="body" tone="accent">{icon}</AppText>
+      <TextInput {...props} placeholderTextColor={colors.textTertiary} style={{ flex: 1, color: colors.textPrimary, fontSize: 17, height: 44 }} />
+    </View>
+  );
+}

@@ -61,8 +61,8 @@ export async function seedDemo(db: MemoryDatabase): Promise<void> {
   await db.runAsync('INSERT INTO workout_exercises (workout_id, exercise_key, sort_order) VALUES (2, ?, 0)', 'pull-up');
   await db.runAsync('INSERT INTO workout_sets (workout_id, exercise_key, set_index, weight_kg, reps, rpe, warmup) VALUES (2, ?, 1, 0, 6, 8, 0)', 'pull-up');
   for (let day = 48; day >= 0; day -= 1) {
-    const noise = ((day * 17) % 9) * 0.08 - 0.3;
-    await db.runAsync('INSERT INTO body_weight (date, kg, created_at) VALUES (?, ?, ?)', addDays(today, -day), Math.round((66.4 - day * 0.035 + noise) * 10) / 10, Date.now());
+    const noise = Math.sin(day * 1.3) * 0.55 + ((day * 13) % 5) * 0.08;
+    await db.runAsync('INSERT INTO body_weight (date, kg, created_at) VALUES (?, ?, ?)', addDays(today, -day), Math.round((65.2 + day * 0.055 + noise) * 10) / 10, Date.now());
   }
   await db.runAsync('INSERT INTO routines (id, name, created_at) VALUES (1, ?, ?)', 'Upper A', Date.now());
   await db.runAsync('INSERT INTO water_logs (date, ml, created_at) VALUES (?, 750, ?)', today, Date.now());

@@ -191,15 +191,36 @@ export default function AmountScreen() {
           <AppText variant="title1" style={{ color: '#FFFFFF' }}>{active?.name ?? t('amount')}</AppText>
         </MeshBackdrop>
         <AppText variant="kicker" tone="secondary">{t('grams')}</AppText>
-        <TextInput
-          value={amount}
-          onChangeText={setAmount}
-          keyboardType="decimal-pad"
-          accessibilityLabel={t('grams')}
-          placeholderTextColor={colors.textTertiary}
-          style={{ color: colors.textPrimary, fontSize: 56, fontWeight: '700', fontVariant: ['tabular-nums'] }}
-        />
-        <AppText variant="footnote" tone="secondary">{amount || '0'} g</AppText>
+        <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12 }}>
+          <PressableScale
+            haptic="selection"
+            accessibilityLabel="−"
+            onPress={() => setAmount(String(Math.max(0, (Number(amount) || 0) - 10)))}
+            style={{ width: 64, height: 64, borderRadius: 32, backgroundColor: colors.surfaceElevated, alignItems: 'center', justifyContent: 'center' }}
+          >
+            <AppText variant="title1">−</AppText>
+          </PressableScale>
+          <View style={{ flex: 1, height: 72, borderRadius: 20, backgroundColor: colors.surface, alignItems: 'center', justifyContent: 'center' }}>
+            <TextInput
+              value={amount}
+              onChangeText={setAmount}
+              keyboardType="decimal-pad"
+              accessibilityLabel={t('grams')}
+              placeholder="0"
+              placeholderTextColor={colors.textTertiary}
+              style={{ color: '#FFFFFF', fontSize: 40, fontWeight: '700', textAlign: 'center', width: '100%', height: 52 }}
+            />
+            <AppText variant="caption2" tone="secondary">g</AppText>
+          </View>
+          <PressableScale
+            haptic="selection"
+            accessibilityLabel="+"
+            onPress={() => setAmount(String((Number(amount) || 0) + 10))}
+            style={{ width: 64, height: 64, borderRadius: 32, backgroundColor: colors.accent, alignItems: 'center', justifyContent: 'center' }}
+          >
+            <AppText variant="title1" tone="onAccent">+</AppText>
+          </PressableScale>
+        </View>
         <View style={{ flexDirection: 'row', gap: 8 }}>
           <Chip label={t('grams')} selected={mode === 'grams'} onPress={() => setMode('grams')} />
           <Chip label={t('serving')} selected={mode === 'serving'} onPress={() => setMode('serving')} />
@@ -221,12 +242,14 @@ export default function AmountScreen() {
         ) : null}
 
         {preview ? (
-          <Glass style={{ gap: space.md, alignItems: 'center' }}>
-            <GlowRing progress={Math.min(1, (preview.kcal ?? 0) / 600)} color={rings.calories} size={120} stroke={12} label={t('calories')}>
-              <AppText variant="title3">{formatNumber(preview.kcal ?? 0, 0, language)}</AppText>
-            </GlowRing>
+          <Glass style={{ gap: space.md, alignItems: 'stretch', width: '100%' }}>
+            <View style={{ alignItems: 'center' }}>
+              <GlowRing progress={Math.min(1, (preview.kcal ?? 0) / 600)} color={rings.calories} size={120} stroke={12} label={t('calories')}>
+                <AppText variant="title3">{formatNumber(preview.kcal ?? 0, 0, language)}</AppText>
+              </GlowRing>
+            </View>
             <MacroSplit protein={preview.protein_g ?? 0} carbs={preview.carbs_g ?? 0} fat={preview.fat_g ?? 0} height={10} />
-            <View style={{ flexDirection: 'row', justifyContent: 'space-between' }}>
+            <View style={{ flexDirection: 'row', width: '100%' }}>
               <MacroFigure label={t('protein')} value={formatNumber(preview.protein_g ?? 0, 1, language)} color={rings.protein} />
               <MacroFigure label={t('carbs')} value={formatNumber(preview.carbs_g ?? 0, 1, language)} color={rings.carbs} />
               <MacroFigure label={t('fat')} value={formatNumber(preview.fat_g ?? 0, 1, language)} color={rings.fat} />
@@ -285,7 +308,7 @@ function MacroFigure({ label, value, color }: { label: string; value: string; co
   return (
     <View style={{ alignItems: 'flex-start', gap: 2, flex: 1 }}>
       <View style={{ width: 18, height: 4, borderRadius: 99, backgroundColor: color }} />
-      <AppText variant="title2">{value}</AppText>
+      <AppText variant="title3">{value}</AppText>
       <AppText variant="caption1" tone="secondary">
         {label}
       </AppText>

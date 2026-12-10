@@ -37,7 +37,10 @@ export default function BarcodeScreen() {
 
   if (!permission?.granted) {
     return (
-      <View style={{ flex: 1, backgroundColor: colors.canvas, padding: space.lg, justifyContent: 'flex-end', paddingBottom: insets.bottom + space.lg, gap: space.md }}>
+      <View style={{ flex: 1, backgroundColor: colors.canvas, padding: space.lg, justifyContent: 'center', paddingBottom: insets.bottom + space.lg, gap: space.md, alignItems: 'center' }}>
+        <View style={{ width: 120, height: 120, borderRadius: 28, borderWidth: 2, borderColor: colors.accent, alignItems: 'center', justifyContent: 'center' }}>
+          <AppText variant="largeTitle">▦</AppText>
+        </View>
         <AppText variant="title2">{t('cameraPermission')}</AppText>
         <Button label={t('allowCamera')} onPress={() => void request()} />
         <Button label={t('close')} variant="secondary" onPress={() => router.back()} />

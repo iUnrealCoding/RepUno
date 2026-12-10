@@ -1,6 +1,6 @@
 import { Stack } from 'expo-router';
 import { useEffect, useState } from 'react';
-import { Platform, ScrollView, TextInput } from 'react-native';
+import { Platform, ScrollView, TextInput, View, type TextInputProps } from 'react-native';
 
 import { saveMediaUrl } from '@/db/media';
 import { useAuth } from '@/features/auth/session';
@@ -58,9 +58,9 @@ export default function AdminScreen() {
         <Glass style={{ gap: space.sm }}>
           <AppText variant="headline">{t('aiSettings')}</AppText>
           <AppText variant="footnote" tone="secondary">{t('aiSettingsNote')}</AppText>
-          <TextInput value={settings.provider} onChangeText={(provider) => setSettings({ ...settings, provider })} placeholder="gemini" placeholderTextColor={colors.textTertiary} autoCapitalize="none" style={field} />
-          <TextInput value={settings.model} onChangeText={(model) => setSettings({ ...settings, model })} placeholder="gemini-3.5-flash-lite" placeholderTextColor={colors.textTertiary} autoCapitalize="none" style={field} />
-          <TextInput value={settings.compat_base_url ?? ''} onChangeText={(compat_base_url) => setSettings({ ...settings, compat_base_url })} placeholder={t('compatUrl')} placeholderTextColor={colors.textTertiary} autoCapitalize="none" style={field} />
+          <IconField icon="✦" value={settings.provider} onChangeText={(provider) => setSettings({ ...settings, provider })} placeholder="gemini" autoCapitalize="none" />
+          <IconField icon="◇" value={settings.model} onChangeText={(model) => setSettings({ ...settings, model })} placeholder="gemini-3.5-flash-lite" autoCapitalize="none" />
+          <IconField icon="⎘" value={settings.compat_base_url ?? ''} onChangeText={(compat_base_url) => setSettings({ ...settings, compat_base_url })} placeholder={t('compatUrl')} autoCapitalize="none" />
           <Button label={t('save')} onPress={() => void save()} />
         </Glass>
         <Glass>
@@ -69,8 +69,8 @@ export default function AdminScreen() {
         <Glass style={{ gap: space.sm }}>
           <AppText variant="headline">{t('exerciseMedia')}</AppText>
           <AppText variant="footnote" tone="secondary">{t('exerciseMediaNote')}</AppText>
-          <TextInput value={exerciseId} onChangeText={setExerciseId} placeholder={t('exerciseId')} placeholderTextColor={colors.textTertiary} autoCapitalize="none" style={field} />
-          <TextInput value={mediaUrl} onChangeText={setMediaUrl} placeholder="https://" placeholderTextColor={colors.textTertiary} autoCapitalize="none" style={field} />
+          <IconField icon="▣" value={exerciseId} onChangeText={setExerciseId} placeholder={t('exerciseId')} autoCapitalize="none" />
+          <IconField icon="▶" value={mediaUrl} onChangeText={setMediaUrl} placeholder="https://" autoCapitalize="none" />
           <Button
             label={t('save')}
             onPress={() => {
@@ -90,4 +90,11 @@ export default function AdminScreen() {
   );
 }
 
-const field = { color: colors.textPrimary, fontSize: 17, minHeight: 44 };
+function IconField({ icon, ...props }: TextInputProps & { icon: string }) {
+  return (
+    <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10, backgroundColor: colors.surface, borderRadius: 16, paddingHorizontal: 14, minHeight: 52, borderWidth: 1, borderColor: colors.separator }}>
+      <AppText variant="body" tone="accent">{icon}</AppText>
+      <TextInput {...props} placeholderTextColor={colors.textTertiary} style={{ flex: 1, color: colors.textPrimary, fontSize: 17, height: 44 }} />
+    </View>
+  );
+}

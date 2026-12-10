@@ -65,11 +65,11 @@ export default function CoachScreen() {
               <AppText variant="body" tone="secondary">{t('signInRequired')}</AppText>
             </Glass>
           ) : null}
-          <View style={{ flexDirection: 'row', gap: 8 }}>
+          <View style={{ flexDirection: 'row', gap: 8, alignItems: 'flex-end' }}>
             <View style={{ width: 36, height: 36, borderRadius: 18, backgroundColor: colors.accent }} />
-            <Glass style={{ flex: 1 }}>
+            <View style={{ maxWidth: '80%', flexShrink: 1, borderRadius: 18, padding: 12, backgroundColor: '#1C1C1E' }}>
               <AppText variant="body">{result?.reply ?? t('coachNote')}</AppText>
-            </Glass>
+            </View>
           </View>
           {busy ? <AppText variant="footnote" tone="secondary">{t('loading')}…</AppText> : null}
           {result?.includePlan ? (
@@ -82,7 +82,7 @@ export default function CoachScreen() {
             </Glass>
           ) : null}
           {error ? <AppText variant="footnote" tone="move">{error}</AppText> : null}
-          <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: 8 }}>
+          <ScrollView horizontal showsHorizontalScrollIndicator={false} nestedScrollEnabled style={{ flexGrow: 0 }} contentContainerStyle={{ gap: 8, paddingRight: 32, paddingVertical: 4 }}>
             {prompts.map((prompt) => (
               <PressableScale key={prompt} haptic="selection" onPress={() => { setMessage(prompt); setMode(prompt === t('makePlan') ? 'plan' : 'chat'); }}>
                 <Glass><AppText variant="footnote">{prompt}</AppText></Glass>
@@ -99,4 +99,3 @@ export default function CoachScreen() {
   );
 }
 
-const field = { color: colors.textPrimary, fontSize: 17, minHeight: 88 };

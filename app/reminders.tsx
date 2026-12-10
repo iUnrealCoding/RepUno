@@ -6,6 +6,7 @@ import { listReminders, saveReminder, type Reminder } from '@/features/profile/r
 import { useApp } from '@/features/state';
 import { Button } from '@/ui/button';
 import { Glass } from '@/ui/glass';
+import { HeroBanner } from '@/ui/hero';
 import { PressableScale } from '@/ui/pressable';
 import { AppText } from '@/ui/text';
 import { colors, space } from '@/ui/theme';
@@ -45,6 +46,7 @@ export default function RemindersScreen() {
     <>
       <Stack.Title large>{t('reminders')}</Stack.Title>
       <ScrollView contentInsetAdjustmentBehavior="automatic" contentContainerStyle={{ paddingHorizontal: space.md, paddingBottom: space.xxl, gap: space.md }}>
+        <HeroBanner kicker={t('profile')} title={t('reminders')} detail={t('remindNote')} />
         {loading ? <ActivityIndicator color={colors.textSecondary} /> : null}
         {error ? (
           <Glass>
@@ -55,27 +57,29 @@ export default function RemindersScreen() {
         {rows.map((row) => (
           <Glass key={row.id} style={{ gap: space.sm }}>
             <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' }}>
-              <AppText variant="headline">{copy[row.id]}</AppText>
+              <AppText variant="title3">{row.id === 'workout' ? '🏋️' : row.id === 'meals' ? '🥗' : '⚖️'} {copy[row.id]}</AppText>
               <PressableScale
                 haptic="selection"
+                accessibilityLabel={row.enabled ? t('on') : t('off')}
                 onPress={() => {
                   const next = { ...row, enabled: !row.enabled };
                   setRows((items) => items.map((item) => (item.id === row.id ? next : item)));
                   void saveReminder(next, copy[row.id]);
                 }}
               >
-                <AppText variant="body" tone={row.enabled ? 'accent' : 'tertiary'}>
-                  {row.enabled ? t('on') : t('off')}
-                </AppText>
+                <View style={{ width: 52, height: 32, borderRadius: 16, backgroundColor: row.enabled ? colors.accent : colors.separator, justifyContent: 'center', paddingHorizontal: 3 }}>
+                  <View style={{ width: 26, height: 26, borderRadius: 13, backgroundColor: '#FFFFFF', alignSelf: row.enabled ? 'flex-end' : 'flex-start' }} />
+                </View>
               </PressableScale>
             </View>
-            <AppText variant="title3">
-              {String(row.hour).padStart(2, '0')}:{String(row.minute).padStart(2, '0')}
-            </AppText>
-            <View style={{ flexDirection: 'row', gap: 8 }}>
-              <Step label="+1 h" onPress={() => shift(row, 1, 0, setRows, copy[row.id])} />
-              <Step label="−1 h" onPress={() => shift(row, -1, 0, setRows, copy[row.id])} />
-              <Step label="+15" onPress={() => shift(row, 0, 15, setRows, copy[row.id])} />
+            <View style={{ alignSelf: 'flex-start', flexDirection: 'row', alignItems: 'center', gap: 4, paddingHorizontal: 6, paddingVertical: 4, borderRadius: 20, backgroundColor: colors.surface }}>
+              <PressableScale haptic="selection" accessibilityLabel="−" onPress={() => shift(row, 0, -15, setRows, copy[row.id])} style={{ width: 32, height: 32, borderRadius: 16, alignItems: 'center', justifyContent: 'center' }}>
+                <AppText variant="title3">−</AppText>
+              </PressableScale>
+              <AppText variant="title2">{String(row.hour).padStart(2, '0')}:{String(row.minute).padStart(2, '0')}</AppText>
+              <PressableScale haptic="selection" accessibilityLabel="+" onPress={() => shift(row, 0, 15, setRows, copy[row.id])} style={{ width: 32, height: 32, borderRadius: 16, alignItems: 'center', justifyContent: 'center' }}>
+                <AppText variant="title3">+</AppText>
+              </PressableScale>
             </View>
           </Glass>
         ))}
@@ -94,12 +98,3 @@ function shift(row: Reminder, hours: number, minutes: number, setRows: (value: R
   void saveReminder(next, body);
 }
 
-function Step({ label, onPress }: { label: string; onPress: () => void }) {
-  return (
-    <PressableScale haptic="selection" onPress={onPress} style={{ flex: 1 }}>
-      <View style={{ minHeight: 40, borderRadius: 12, alignItems: 'center', justifyContent: 'center', backgroundColor: colors.surfaceElevated }}>
-        <AppText variant="footnote">{label}</AppText>
-      </View>
-    </PressableScale>
-  );
-}

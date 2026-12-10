@@ -142,11 +142,11 @@ export default function WorkoutScreen() {
         keyboardShouldPersistTaps="handled"
         contentContainerStyle={{ paddingHorizontal: space.md, paddingBottom: 180, gap: space.md }}
       >
-        <AppText variant="kicker" tone="secondary">{t('train')}</AppText>
         <AppText variant="largeTitle">{clock(elapsed)}</AppText>
-        <AppText variant="footnote" tone="secondary">{Math.round(sets.reduce((sum, set) => sum + volumeKg(set.weightKg, set.reps, set.warmup), 0))} {t('kgLabel')} · {sets.length}</AppText>
-        <View style={{ flexDirection: 'row', gap: 6 }}>
-          {keys.map((key, index) => <View key={key} style={{ width: 8, height: 8, borderRadius: 4, backgroundColor: index === 0 ? colors.accent : colors.separator }} />)}
+        <View style={{ flexDirection: 'row', gap: 8 }}>
+          <Glass style={{ flex: 1 }}><AppText variant="caption2" tone="tertiary">{t('volume')}</AppText><AppText variant="headline">{Math.round(sets.reduce((sum, set) => sum + volumeKg(set.weightKg, set.reps, set.warmup), 0))}</AppText></Glass>
+          <Glass style={{ flex: 1 }}><AppText variant="caption2" tone="tertiary">{t('set')}</AppText><AppText variant="headline">{sets.length}</AppText></Glass>
+          <Glass style={{ flex: 1 }}><AppText variant="caption2" tone="tertiary">{t('duration')}</AppText><AppText variant="headline">{clock(elapsed)}</AppText></Glass>
         </View>
         {keys.length === 0 ? (
           <AppText variant="body" tone="secondary">
@@ -170,42 +170,43 @@ export default function WorkoutScreen() {
                   {t('overloadHint')} {suggestOverload(last)} {t('kgLabel')}
                 </AppText>
               ) : null}
-              <View style={{ flexDirection: 'row' }}>
-                {[t('set'), t('previousSession'), t('kgLabel'), t('reps'), '✓'].map((label) => (
-                  <AppText key={label} variant="caption2" tone="tertiary" style={{ flex: 1 }}>{label}</AppText>
-                ))}
+              <View style={{ flexDirection: 'row', alignItems: 'center' }}>
+                <AppText variant="caption2" tone="tertiary" style={{ width: 28 }}>{t('set')}</AppText>
+                <AppText variant="caption2" tone="tertiary" style={{ width: 72 }}>{t('previousSession')}</AppText>
+                <AppText variant="caption2" tone="tertiary" style={{ width: 72, textAlign: 'center' }}>{t('kgLabel')}</AppText>
+                <AppText variant="caption2" tone="tertiary" style={{ width: 64, textAlign: 'center' }}>{t('reps')}</AppText>
+                <AppText variant="caption2" tone="tertiary" style={{ width: 36, textAlign: 'center' }}>✓</AppText>
               </View>
               {logged.map((set, index) => (
                 <SwipeRow key={set.id} onDelete={() => void deleteSet(set.id).then(reload)}>
-                  <View style={{ flexDirection: 'row', minHeight: 48, alignItems: 'center', borderRadius: 12, backgroundColor: 'rgba(146,232,42,0.12)' }}>
-                    <AppText variant="body" style={{ flex: 1 }}>{index + 1}</AppText>
-                    <AppText variant="caption1" tone="secondary" style={{ flex: 1 }}>{last[index] ? setLine(last[index]) : '—'}</AppText>
-                    <AppText variant="headline" style={{ flex: 1 }}>{set.weightKg ?? 0}</AppText>
-                    <AppText variant="headline" style={{ flex: 1 }}>{set.reps ?? 0}</AppText>
-                    <AppText variant="headline" tone="exercise" style={{ flex: 1 }}>✓</AppText>
+                  <View style={{ flexDirection: 'row', minHeight: 48, alignItems: 'center', borderRadius: 12, backgroundColor: 'rgba(146,232,42,0.16)' }}>
+                    <AppText variant="body" style={{ width: 28 }}>{index + 1}</AppText>
+                    <AppText variant="caption1" tone="secondary" numberOfLines={1} style={{ width: 72 }}>{last[index] ? setLine(last[index]) : '—'}</AppText>
+                    <AppText variant="headline" style={{ width: 72, textAlign: 'center' }}>{set.weightKg ?? 0}</AppText>
+                    <AppText variant="headline" style={{ width: 64, textAlign: 'center' }}>{set.reps ?? 0}</AppText>
+                    <AppText variant="headline" tone="exercise" style={{ width: 36, textAlign: 'center' }}>✓</AppText>
                   </View>
                 </SwipeRow>
               ))}
-              <View style={{ flexDirection: 'row', alignItems: 'center', minHeight: 48 }}>
-                <AppText variant="body" style={{ flex: 1 }}>{logged.length + 1}</AppText>
-                <AppText variant="caption1" tone="tertiary" style={{ flex: 1 }}>—</AppText>
-                <TextInput value={form.weight} onChangeText={(weight) => setDraft((value) => ({ ...value, [key]: { ...form, weight } }))} keyboardType="decimal-pad" placeholder="kg" placeholderTextColor={colors.textTertiary} style={{ flex: 1, color: colors.textPrimary, fontSize: 20, fontWeight: '700' }} />
-                <TextInput value={form.reps} onChangeText={(reps) => setDraft((value) => ({ ...value, [key]: { ...form, reps } }))} keyboardType="number-pad" placeholder="reps" placeholderTextColor={colors.textTertiary} style={{ flex: 1, color: colors.textPrimary, fontSize: 20, fontWeight: '700' }} />
-                <PressableScale haptic="medium" onPress={() => void commit(key)} style={{ flex: 1 }}><AppText variant="title3" tone="accent">✓</AppText></PressableScale>
+              <View style={{ flexDirection: 'row', alignItems: 'center', minHeight: 52 }}>
+                <AppText variant="body" style={{ width: 28 }}>{logged.length + 1}</AppText>
+                <AppText variant="caption1" tone="tertiary" style={{ width: 72 }}>—</AppText>
+                <TextInput accessibilityLabel={t('kgLabel')} value={form.weight} onChangeText={(weight) => setDraft((value) => ({ ...value, [key]: { ...form, weight } }))} keyboardType="decimal-pad" placeholder="0" placeholderTextColor={colors.textTertiary} style={cell} />
+                <TextInput accessibilityLabel={t('reps')} value={form.reps} onChangeText={(reps) => setDraft((value) => ({ ...value, [key]: { ...form, reps } }))} keyboardType="number-pad" placeholder="0" placeholderTextColor={colors.textTertiary} style={[cell, { width: 64 }]} />
+                <PressableScale haptic="medium" accessibilityLabel={t('addSet')} onPress={() => void commit(key)} style={{ width: 36 }}><AppText variant="title3" tone="accent">✓</AppText></PressableScale>
               </View>
-              <PressableScale
-                haptic="selection"
-                onPress={() => setDraft((value) => ({ ...value, [key]: { ...form, warmup: !form.warmup } }))}
-              >
-                <AppText variant="footnote" tone={form.warmup ? 'accent' : 'tertiary'}>
-                  {t('warmup')}
-                </AppText>
-              </PressableScale>
-              <PressableScale haptic="light" onPress={() => void commit(key)}>
-                <AppText variant="body" tone="accent">
-                  {t('addSet')}
-                </AppText>
-              </PressableScale>
+              <View style={{ flexDirection: 'row', gap: 8 }}>
+                <PressableScale haptic="selection" onPress={() => setDraft((value) => ({ ...value, [key]: { ...form, warmup: !form.warmup } }))}>
+                  <View style={{ minHeight: 36, paddingHorizontal: 14, borderRadius: 18, alignItems: 'center', justifyContent: 'center', backgroundColor: form.warmup ? colors.accent : colors.surface }}>
+                    <AppText variant="footnote" tone={form.warmup ? 'onAccent' : 'primary'}>{t('warmup')}</AppText>
+                  </View>
+                </PressableScale>
+                <PressableScale haptic="light" onPress={() => void commit(key)}>
+                  <View style={{ minHeight: 36, paddingHorizontal: 14, borderRadius: 18, alignItems: 'center', justifyContent: 'center', borderWidth: 1, borderColor: colors.separator }}>
+                    <AppText variant="footnote" tone="accent">{t('addSet')}</AppText>
+                  </View>
+                </PressableScale>
+              </View>
             </Glass>
           );
         })}
@@ -214,24 +215,27 @@ export default function WorkoutScreen() {
             <AppText variant="headline" tone="accent">{t('addExercise')}</AppText>
           </View>
         </PressableScale>
-        <TextInput
-          value={routineName}
-          onChangeText={setRoutineName}
-          placeholder={t('routineName')}
-          placeholderTextColor={colors.textTertiary}
-          style={field}
-        />
-        <PressableScale
-          haptic="selection"
-          onPress={() => {
-            if (!routineName.trim() || keys.length === 0) return;
-            void createRoutine(routineName.trim(), keys).then(() => setRoutineName(''));
-          }}
-        >
-          <AppText variant="body" tone="secondary">
-            {t('saveRoutine')}
-          </AppText>
-        </PressableScale>
+        <Glass style={{ gap: 8 }}>
+          <AppText variant="headline">{t('saveRoutine')}</AppText>
+          <TextInput
+            value={routineName}
+            onChangeText={setRoutineName}
+            placeholder={t('routineName')}
+            placeholderTextColor={colors.textTertiary}
+            style={field}
+          />
+          <PressableScale
+            haptic="selection"
+            onPress={() => {
+              if (!routineName.trim() || keys.length === 0) return;
+              void createRoutine(routineName.trim(), keys).then(() => setRoutineName(''));
+            }}
+          >
+            <View style={{ minHeight: 44, borderRadius: 12, borderWidth: 1, borderColor: colors.separator, alignItems: 'center', justifyContent: 'center' }}>
+              <AppText variant="headline">{t('saveRoutine')}</AppText>
+            </View>
+          </PressableScale>
+        </Glass>
         <PressableScale haptic="medium" onPress={() => {
           void finishWorkout(workoutId).then(() => {
             void clearRestNotification();
@@ -273,6 +277,20 @@ const field = {
   color: colors.textPrimary,
   fontSize: 17,
   minHeight: 44,
+  borderRadius: 12,
+  backgroundColor: colors.surface,
+  paddingHorizontal: 12,
+};
+
+const cell = {
+  width: 72,
+  height: 40,
+  borderRadius: 10,
+  backgroundColor: colors.surface,
+  color: '#FFFFFF',
+  fontSize: 20,
+  fontWeight: '700' as const,
+  textAlign: 'center' as const,
 };
 
 const restBar = {
