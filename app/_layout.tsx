@@ -1,6 +1,7 @@
 import { Stack } from 'expo-router/stack';
 import { GestureHandlerRootView } from 'react-native-gesture-handler';
 
+import { AuthProvider } from '@/features/auth/session';
 import { AppState } from '@/features/state';
 import { ThemeProvider, useColors, useStackScreenOptions } from '@/ui/theme-context';
 
@@ -8,9 +9,11 @@ export default function RootLayout() {
   return (
     <GestureHandlerRootView style={{ flex: 1 }}>
       <ThemeProvider>
-        <AppState>
-          <RootStack />
-        </AppState>
+        <AuthProvider>
+          <AppState>
+            <RootStack />
+          </AppState>
+        </AuthProvider>
       </ThemeProvider>
     </GestureHandlerRootView>
   );

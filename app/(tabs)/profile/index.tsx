@@ -1,6 +1,7 @@
 import { Stack, router } from 'expo-router';
 import { ScrollView, View } from 'react-native';
 
+import { useAuth } from '@/features/auth/session';
 import { useApp } from '@/features/state';
 import { useAppearance, type Appearance } from '@/ui/theme-context';
 import { formatEnergy, formatNumber } from '@/features/units/convert';
@@ -13,6 +14,7 @@ import { useColors } from '@/ui/theme-context';
 export default function SettingsScreen() {
   const { t, profile, language, saveProfile, setLanguage, foodKind } = useApp();
   const { preference, setAppearance } = useAppearance();
+  const auth = useAuth();
   if (!profile) return null;
   const energy = profile.unitEnergy;
   return (
@@ -23,6 +25,12 @@ export default function SettingsScreen() {
         contentContainerStyle={{ paddingHorizontal: space.md, paddingBottom: space.xxl, gap: space.lg }}
       >
         <Glass>
+          <Row label={t('account')} value={auth.email ?? t('guest')} onPress={() => router.push('/account')} />
+          <Row label={t('coach')} onPress={() => router.push('/coach')} />
+          <Row label={t('community')} onPress={() => router.push('/community')} />
+          <Row label={t('plans')} onPress={() => router.push('/plans')} />
+          {auth.role === 'trainer' || auth.role === 'admin' ? <Row label={t('trainer')} onPress={() => router.push('/trainer')} /> : null}
+          {auth.role === 'admin' ? <Row label={t('admin')} onPress={() => router.push('/admin')} /> : null}
           <Row label={t('editGoals')} value={`${formatEnergy(profile.kcalTarget, energy, language)} ${energy === 'kj' ? t('kj') : t('kcal')}`} onPress={() => router.push('/goals')} />
           <Row label={t('meals')} onPress={() => router.push('/meals')} />
         </Glass>

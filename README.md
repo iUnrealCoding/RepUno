@@ -1,8 +1,8 @@
 # RepUno
 
-Offline calorie and full-nutrition tracker for iPhone. No account, no sign-in. The log stays in a SQLite file on the phone. Expo SDK 58, TypeScript, Expo Router.
+UnoRep on iPhone. The log stays in SQLite and works as a guest. An optional Supabase account syncs that log, and adds community, a trainer view, and a server-side coach. Expo SDK 58, TypeScript, Expo Router.
 
-v1 is logging only: goals, today (calorie ring and three macro rings), search across packaged products, generic foods, and your own foods, barcode lookup, raw/cooked variants, quick add, and a daily nutrient screen against DGE/ÖGE reference values. Recipes, weight charts, water, backups, workouts, and HealthKit are out of scope.
+See `docs/STATUS.md` for what is done, and `docs/RUNBOOK.md` for applying the SQL and functions. The native app name and bundle id stay RepUno. Runtime version stays `1`.
 
 ## Run it
 
