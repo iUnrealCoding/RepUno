@@ -18,6 +18,7 @@ export const TABLES = [
   'body_weight',
   'measurements',
   'progress_photos',
+  'checkins',
 ] as const;
 
 export type BackupFile = {

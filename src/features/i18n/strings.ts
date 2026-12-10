@@ -257,6 +257,19 @@ const en = {
   photoCompare: 'Select two photos to compare.',
   addPhoto: 'Add photo',
   photoDenied: 'Photo library access is off.',
+  recover: 'Recover',
+  checkIn: 'Check-in',
+  sleepHours: 'Sleep hours',
+  sleepQuality: 'Sleep quality',
+  stress: 'Stress',
+  energy: 'Energy',
+  soreness: 'Soreness',
+  muscleRecovery: 'Muscle recovery',
+  recovering: 'Recovering',
+  ready: 'Ready',
+  adviceRest: 'Rest today.',
+  adviceDeload: 'Keep the session easy.',
+  adviceTrain: 'You are ready to train.',
 } as const;
 
 export type CopyKey = keyof typeof en;
@@ -518,6 +531,19 @@ const de: Record<CopyKey, string> = {
   photoCompare: 'Zwei Fotos auswählen zum Vergleich.',
   addPhoto: 'Foto',
   photoDenied: 'Kein Zugriff auf die Fotos.',
+  recover: 'Erholung',
+  checkIn: 'Check-in',
+  sleepHours: 'Schlaf in Stunden',
+  sleepQuality: 'Schlafqualität',
+  stress: 'Stress',
+  energy: 'Energie',
+  soreness: 'Muskelkater',
+  muscleRecovery: 'Muskelstatus',
+  recovering: 'Erholt sich',
+  ready: 'Bereit',
+  adviceRest: 'Heute ruhen.',
+  adviceDeload: 'Die Einheit leicht halten.',
+  adviceTrain: 'Du kannst trainieren.',
 };
 
 export function translate(lang: Lang, key: CopyKey): string {

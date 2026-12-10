@@ -1,7 +1,7 @@
 import { Image } from 'expo-image';
 import * as ImagePicker from 'expo-image-picker';
 import { Directory, File, Paths } from 'expo-file-system';
-import { Stack, useFocusEffect } from 'expo-router';
+import { Stack, router, useFocusEffect } from 'expo-router';
 import { useCallback, useState } from 'react';
 import { ActivityIndicator, ScrollView, TextInput, View } from 'react-native';
 
@@ -125,6 +125,14 @@ export default function ProgressScreen() {
           </Glass>
         ) : null}
 
+        <PressableScale haptic="selection" onPress={() => router.push('/recover')}>
+          <Glass>
+            <AppText variant="headline">{t('recover')}</AppText>
+            <AppText variant="footnote" tone="secondary">
+              {t('checkIn')}
+            </AppText>
+          </Glass>
+        </PressableScale>
         <Glass style={{ gap: space.sm }}>
           <AppText variant="headline">{t('bodyWeight')}</AppText>
           {weights.length < 2 ? (

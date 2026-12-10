@@ -3,10 +3,12 @@ import { useCallback, useState } from 'react';
 import { ActivityIndicator, ScrollView, View } from 'react-native';
 import Animated, { FadeIn } from 'react-native-reanimated';
 
+import { getCheckIn } from '@/db/checkin';
 import { activeWorkout, listFinishedWorkouts, listRoutines, type Routine } from '@/db/train';
 import { listEntries } from '@/db/user';
 import { addDays, todayISO } from '@/features/dates';
 import { currentStreak, daysBetween } from '@/features/home/summary';
+import { readinessScore } from '@/features/recover/score';
 import { useApp } from '@/features/state';
 import { formatEnergy, formatNumber } from '@/features/units/convert';
 import { Button } from '@/ui/button';
@@ -26,6 +28,7 @@ type Dash = {
   weekWorkouts: number;
   weekDaysLogged: number;
   routineName: string | null;
+  readiness: number | null;
 };
 
 export default function HomeScreen() {
@@ -106,14 +109,19 @@ export default function HomeScreen() {
                 </AppText>
                 <AppText variant="title1">{data.streak}</AppText>
               </Glass>
-              <Glass style={{ flex: 1 }}>
-                <AppText variant="footnote" tone="secondary">
-                  {t('dashReadiness')}
-                </AppText>
-                <AppText variant="title3" tone="tertiary">
-                  {t('dashNoCheckin')}
-                </AppText>
-              </Glass>
+              <PressableScale haptic="selection" onPress={() => router.push('/recover')} style={{ flex: 1 }}>
+                <Glass style={{ flex: 1 }}>
+                  <AppText variant="footnote" tone="secondary">
+                    {t('dashReadiness')}
+                  </AppText>
+                  <AppText variant="title1">{data.readiness ?? '—'}</AppText>
+                  {data.readiness == null ? (
+                    <AppText variant="caption1" tone="tertiary">
+                      {t('dashNoCheckin')}
+                    </AppText>
+                  ) : null}
+                </Glass>
+              </PressableScale>
             </View>
 
             <Glass>
@@ -179,10 +187,11 @@ function Action({ label, onPress }: { label: string; onPress: () => void }) {
 async function loadDash(): Promise<Dash> {
   const today = todayISO();
   const week = daysBetween(addDays(today, -6), today);
-  const [active, finished, routines, ...days] = await Promise.all([
+  const [active, finished, routines, checkin, ...days] = await Promise.all([
     activeWorkout(),
     listFinishedWorkouts(),
     listRoutines(),
+    getCheckIn(today),
     ...week.map((date) => listEntries(date)),
   ]);
   const todayEntries = days[days.length - 1] ?? [];
@@ -206,5 +215,14 @@ async function loadDash(): Promise<Dash> {
     weekWorkouts,
     weekDaysLogged: activeDates.length,
     routineName: routine?.name ?? null,
+    readiness: checkin
+      ? readinessScore({
+          sleepHours: checkin.sleepHours,
+          sleepQuality: checkin.sleepQuality,
+          stress: checkin.stress,
+          energy: checkin.energy,
+          soreness: checkin.soreness,
+        })
+      : null,
   };
 }
