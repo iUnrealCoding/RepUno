@@ -13,6 +13,10 @@ export type RemoteFeatures = {
 export type RemoteConfig = {
   features: RemoteFeatures;
   articles?: Article[];
+  purchasesEnabled: boolean;
+  checkoutUrl: string;
+  posthogKey: string;
+  posthogHost: string;
 };
 
 export const defaultRemoteConfig: RemoteConfig = {
@@ -22,19 +26,30 @@ export const defaultRemoteConfig: RemoteConfig = {
     measurements: false,
     reminders: false,
   },
+  purchasesEnabled: false,
+  checkoutUrl: '',
+  posthogKey: '',
+  posthogHost: 'https://us.i.posthog.com',
 };
 
 export function mergeRemoteConfig(value: unknown): RemoteConfig {
   const features = { ...defaultRemoteConfig.features };
-  if (!value || typeof value !== 'object') return { features };
+  if (!value || typeof value !== 'object') return { ...defaultRemoteConfig, features };
   const incoming = (value as { features?: unknown }).features;
-  if (!incoming || typeof incoming !== 'object') return { features };
-  const record = incoming as Record<string, unknown>;
+  const record = incoming && typeof incoming === 'object' ? (incoming as Record<string, unknown>) : {};
   for (const key of Object.keys(features) as (keyof RemoteFeatures)[]) {
     if (typeof record[key] === 'boolean') features[key] = record[key];
   }
-  const articles = parseArticles((value as { articles?: unknown }).articles);
-  return articles ? { features, articles } : { features };
+  const recordRoot = value as Record<string, unknown>;
+  const articles = parseArticles(recordRoot.articles);
+  return {
+    features,
+    ...(articles ? { articles } : {}),
+    purchasesEnabled: recordRoot.purchasesEnabled === true,
+    checkoutUrl: typeof recordRoot.checkoutUrl === 'string' ? recordRoot.checkoutUrl : '',
+    posthogKey: typeof recordRoot.posthogKey === 'string' ? recordRoot.posthogKey : '',
+    posthogHost: typeof recordRoot.posthogHost === 'string' && recordRoot.posthogHost ? recordRoot.posthogHost : defaultRemoteConfig.posthogHost,
+  };
 }
 
 function parseArticles(value: unknown): Article[] | undefined {
