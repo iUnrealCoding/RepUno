@@ -1,4 +1,4 @@
-import Svg, { Circle, Polygon, Polyline } from 'react-native-svg';
+import Svg, { Polygon, Polyline } from 'react-native-svg';
 
 export function LineChart({ values, color, height = 140 }: { values: number[]; color: string; height?: number }) {
   if (values.length < 2) return null;
@@ -24,10 +24,9 @@ export function LineChart({ values, color, height = 140 }: { values: number[]; c
   }).join(' ');
   return (
     <Svg width="100%" height={height} viewBox={`0 0 ${width} ${height}`}>
-      <Polygon points={area} fill={color} opacity={0.18} />
-      <Polyline points={line} fill="none" stroke={color} strokeWidth={3} strokeLinejoin="round" strokeLinecap="round" />
-      <Polyline points={averageLine} fill="none" stroke="#FFFFFF" strokeWidth={1.5} strokeDasharray="4 4" />
-      {coords.map((point) => <Circle key={`${point.x}`} cx={point.x} cy={point.y} r={3} fill={color} />)}
+      <Polygon points={area} fill="#FA114F" opacity={0.35} />
+      <Polyline points={line} fill="none" stroke="#FA114F" strokeWidth={2.5} strokeLinejoin="round" strokeLinecap="round" />
+      <Polyline points={averageLine} fill="none" stroke="#1EE4E1" strokeWidth={1.5} strokeDasharray="5 4" />
     </Svg>
   );
 }

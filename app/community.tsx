@@ -47,7 +47,7 @@ export default function CommunityScreen() {
     <>
       <Stack.Title large>{t('community')}</Stack.Title>
       <ScrollView contentInsetAdjustmentBehavior="automatic" keyboardShouldPersistTaps="handled" contentContainerStyle={{ paddingHorizontal: space.md, paddingBottom: space.xxl, gap: space.md }}>
-        {!auth.session ? <AppText variant="body">{t('signInRequired')}</AppText> : null}
+        {!auth.session && posts.length === 0 ? <AppText variant="body">{t('signInRequired')}</AppText> : null}
         {error ? <AppText variant="footnote" tone="move">{error}</AppText> : null}
         {auth.session ? (
           <Glass style={{ gap: space.sm }}>
@@ -59,8 +59,8 @@ export default function CommunityScreen() {
         {posts.map((post) => (
           <Glass key={post.id} style={{ gap: 8 }}>
             <View style={{ flexDirection: 'row', gap: 10, alignItems: 'center' }}>
-              <View style={{ width: 40, height: 40, borderRadius: 20, backgroundColor: colors.accent, alignItems: 'center', justifyContent: 'center' }}>
-                <AppText variant="headline" tone="onAccent">{post.author_id.slice(0, 1).toUpperCase()}</AppText>
+              <View style={{ width: 40, height: 40, borderRadius: 20, borderWidth: 1, borderColor: colors.hairlineStrong, alignItems: 'center', justifyContent: 'center' }}>
+                <AppText variant="headline">{post.author_id.slice(0, 1).toUpperCase()}</AppText>
               </View>
               <View style={{ flex: 1 }}>
                 <AppText variant="headline">{post.author_id}</AppText>
@@ -68,20 +68,22 @@ export default function CommunityScreen() {
               </View>
             </View>
             <AppText variant="body">{post.body}</AppText>
-            <View style={{ flexDirection: 'row', gap: 16 }}>
-              <AppText variant="footnote" tone="accent">♥ {t('like')}</AppText>
-              <AppText variant="footnote" tone="secondary">💬</AppText>
-            </View>
+            <AppText variant="footnote" tone="secondary">{t('like')}</AppText>
           </Glass>
         ))}
-        <Glass style={{ gap: 8 }}>
+        <Glass style={{ gap: 12 }}>
           <AppText variant="headline">{t('leaderboard')}</AppText>
-          {board.map((row, index) => (
-            <View key={row.username} style={{ flexDirection: 'row', justifyContent: 'space-between' }}>
-              <AppText variant="body">{index === 0 ? '🥇' : index === 1 ? '🥈' : index === 2 ? '🥉' : `${index + 1}.`} {row.username}</AppText>
-              <AppText variant="body" tone="secondary">{row.workouts}</AppText>
-            </View>
-          ))}
+          <View style={{ flexDirection: 'row', alignItems: 'flex-end', justifyContent: 'center', gap: 12 }}>
+            {board.slice(0, 3).map((row, index) => (
+              <View key={row.username} style={{ alignItems: 'center', gap: 6 }}>
+                <View style={{ width: index === 0 ? 64 : 48, height: index === 0 ? 64 : 48, borderRadius: 32, borderWidth: 1, borderColor: index === 0 ? '#FFFFFF' : colors.hairlineStrong, alignItems: 'center', justifyContent: 'center' }}>
+                  <AppText variant="headline">{row.username.slice(0, 1)}</AppText>
+                </View>
+                <AppText variant="caption1">{row.username}</AppText>
+                <AppText variant="caption2" tone="tertiary">{row.workouts}</AppText>
+              </View>
+            ))}
+          </View>
         </Glass>
       </ScrollView>
     </>

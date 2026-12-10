@@ -10,7 +10,7 @@ import { formatNumber } from '@/features/units/convert';
 import { Burst } from '@/ui/brand';
 import { CountUp } from '@/ui/count-up';
 import { Glass } from '@/ui/glass';
-import { MeshBackdrop } from '@/ui/hero';
+import { PhotoCard, photos } from '@/ui/photo';
 import { MuscleMap } from '@/ui/muscle-map';
 import { AppText } from '@/ui/text';
 import { space } from '@/ui/theme';
@@ -48,17 +48,17 @@ export default function WorkoutDetailScreen() {
 
   return (
     <>
-      <Stack.Title large>{workout.name ?? t('history')}</Stack.Title>
+      <Stack.Screen options={{ title: '', headerLargeTitle: false }} />
       <ScrollView
         contentInsetAdjustmentBehavior="automatic"
         contentContainerStyle={{ paddingHorizontal: space.md, paddingBottom: space.xxl, gap: space.lg }}
       >
-        <MeshBackdrop>
+        <PhotoCard source={photos.train} height={300}>
           <Burst />
-          <AppText variant="kicker" style={{ color: 'rgba(255,255,255,0.72)' }}>{when}</AppText>
-          <AppText variant="largeTitle" style={{ color: '#FFFFFF' }}>{t('greatSession')}</AppText>
-          <AppText variant="title3" style={{ color: '#FFFFFF' }}>{workout.name ?? t('train')}</AppText>
-        </MeshBackdrop>
+          <AppText variant="kicker">{when}</AppText>
+          <AppText variant="largeTitle">{t('greatSession')}</AppText>
+          <AppText variant="title3">{workout.name ?? t('train')}</AppText>
+        </PhotoCard>
         <View style={{ flexDirection: 'row', gap: 8 }}>
           <Glass style={{ flex: 1 }}>
             <AppText variant="caption2" tone="tertiary">{t('volume')}</AppText>
@@ -91,7 +91,7 @@ export default function WorkoutDetailScreen() {
             prs.map((pr) => (
               <Glass key={pr.exerciseKey}>
                 <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12 }}>
-                  <AppText variant="title2">🏆</AppText>
+                  <AppText variant="caption2" tone="accent">PR</AppText>
                   <View style={{ flex: 1 }}>
                     <AppText variant="headline">{exerciseTitle(pr.exerciseKey, custom, language)}</AppText>
                     <AppText variant="footnote" tone="secondary">{formatNumber(pr.e1rm, 1, language)} kg</AppText>

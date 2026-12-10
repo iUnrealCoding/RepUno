@@ -1,6 +1,6 @@
 import { Stack, router, useLocalSearchParams } from 'expo-router';
 import { memo, useEffect, useMemo, useState } from 'react';
-import { FlatList, ScrollView, TextInput, View } from 'react-native';
+import { FlatList, Image, ScrollView, TextInput, View } from 'react-native';
 
 import { addCustomExercise, addRoutineExercise, addWorkoutExercise, listCustomExercises, type CustomExercise } from '@/db/train';
 import {
@@ -15,7 +15,7 @@ import {
 } from '@/features/train/catalog';
 import { useApp } from '@/features/state';
 import { foldSearch } from '@/features/search/normalize';
-import { muscleTint } from '@/ui/brand';
+import { photos } from '@/ui/photo';
 import { Glass } from '@/ui/glass';
 import { HeroBanner } from '@/ui/hero';
 import { MuscleMap } from '@/ui/muscle-map';
@@ -183,15 +183,20 @@ export default function LibraryScreen() {
   );
 }
 
+function musclePhoto(muscle: string) {
+  if (muscle === 'back' || muscle === 'biceps') return photos.pull;
+  if (muscle === 'quads' || muscle === 'hamstrings' || muscle === 'glutes' || muscle === 'calves') return photos.legs;
+  if (muscle === 'shoulders') return photos.upper;
+  if (muscle === 'core') return photos.conditioning;
+  return photos.push;
+}
+
 const ExerciseLine = memo(function ExerciseLine({ name, detail, muscle, onPress }: { name: string; detail: string; muscle: string; onPress: () => void }) {
-  const tint = muscleTint(muscle);
   return (
     <PressableScale feedback="row" haptic="selection" accessibilityLabel={name} onPress={onPress}>
       <Glass>
         <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12 }}>
-          <View style={{ width: 44, height: 44, borderRadius: 12, backgroundColor: tint, alignItems: 'center', justifyContent: 'center' }}>
-            <AppText variant="headline" tone="onAccent">{name.slice(0, 1)}</AppText>
-          </View>
+          <Image source={musclePhoto(muscle)} style={{ width: 52, height: 52, borderRadius: 12 }} />
           <View style={{ flex: 1, gap: 2 }}>
             <AppText variant="headline">{name}</AppText>
             <AppText variant="caption1" tone="secondary">{detail}</AppText>
@@ -216,10 +221,10 @@ function Chip({ label, selected, onPress }: { label: string; selected: boolean; 
           borderRadius: 999,
           alignItems: 'center',
           justifyContent: 'center',
-          backgroundColor: selected ? colors.accent : colors.surfaceElevated,
+          backgroundColor: selected ? '#FFFFFF' : colors.surfaceElevated,
         }}
       >
-        <AppText variant="footnote" tone={selected ? 'onAccent' : 'primary'}>
+        <AppText variant="footnote" tone={selected ? 'ink' : 'primary'}>
           {label}
         </AppText>
       </View>

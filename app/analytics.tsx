@@ -154,7 +154,7 @@ export default function AnalyticsScreen() {
               ) : (
                 report.prs.slice(0, 8).map((pr) => (
                   <Glass key={`${pr.key}-${pr.when}`}>
-                    <AppText variant="title3">🏆 {exerciseTitle(pr.key, custom, language)}</AppText>
+                    <AppText variant="title3">{exerciseTitle(pr.key, custom, language)}</AppText>
                     <AppText variant="footnote" tone="secondary">{formatNumber(pr.e1rm, 1, language)} kg · {new Date(pr.when).toLocaleDateString(language === 'de' ? 'de-DE' : 'en-GB')}</AppText>
                   </Glass>
                 ))

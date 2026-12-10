@@ -74,9 +74,9 @@ export function FloatingTabBar({ state, navigation, navigateToTab }: TabBarProps
     <View pointerEvents="box-none" style={{ position: 'absolute', left: 16, right: 16, bottom: Math.max(insets.bottom, 8), gap: 8 }}>
       {live ? (
         <PressableScale haptic="light" onPress={() => router.push({ pathname: '/workout', params: { id: String(live.id) } })}>
-          <View style={capsule}>
+          <View style={[capsule, { minHeight: 44, flexDirection: 'row', alignItems: 'center', gap: 12, paddingVertical: 8 }]}>
             {Platform.OS === 'web' ? null : <BlurView intensity={40} tint="dark" style={StyleSheet.absoluteFill} />}
-            <AppText variant="headline" numberOfLines={1}>{live.exercise || t('train')}</AppText>
+            <AppText variant="footnote" style={{ flex: 1 }} numberOfLines={1}>{live.exercise || t('train')}</AppText>
             <AppText variant="caption1" tone="secondary">{formatClock(elapsed)} · {Math.round(live.volume)} kg</AppText>
           </View>
         </PressableScale>

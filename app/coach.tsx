@@ -1,15 +1,17 @@
-import { Stack } from 'expo-router';
+import { Stack, router } from 'expo-router';
 import { useState } from 'react';
 import { Platform, ScrollView, TextInput, View } from 'react-native';
 
 import { listEntries } from '@/db/user';
-import { listFinishedWorkouts } from '@/db/train';
+import { addWorkoutExercise, listFinishedWorkouts, startWorkout } from '@/db/train';
 import { getCheckIn } from '@/db/checkin';
 import { useAuth } from '@/features/auth/session';
 import { todayISO } from '@/features/dates';
 import { useApp } from '@/features/state';
 import { parseCoachResult, type CoachResult } from '@/features/ai/structured';
 import { supabase } from '@/features/supabase/client';
+import { exerciseTitle } from '@/features/train/catalog';
+import { Button } from '@/ui/button';
 import { Glass } from '@/ui/glass';
 import { PhotoCard, photos } from '@/ui/photo';
 import { PressableScale } from '@/ui/pressable';
@@ -17,7 +19,7 @@ import { AppText } from '@/ui/text';
 import { colors, space } from '@/ui/theme';
 
 export default function CoachScreen() {
-  const { t, profile } = useApp();
+  const { t, profile, language } = useApp();
   const auth = useAuth();
   const [message, setMessage] = useState('');
   const [mode, setMode] = useState<'chat' | 'plan'>('chat');
@@ -80,19 +82,31 @@ export default function CoachScreen() {
           <AppText variant="body">{result?.reply ?? t('coachNote')}</AppText>
           {busy ? <AppText variant="footnote" tone="secondary">{t('loading')}…</AppText> : null}
           {result?.includePlan ? (
-            <Glass>
-              <AppText variant="kicker" tone="accent">{t('makePlan')}</AppText>
-              <AppText variant="title3">{result.planName}</AppText>
-              {result.days.map((day) => (
-                <AppText key={day.name} variant="footnote" tone="secondary">{day.name}: {day.exerciseIds.join(', ')}</AppText>
+            <Glass style={{ gap: 10 }}>
+              <AppText variant="kicker" tone="secondary">{t('makePlan')}</AppText>
+              <AppText variant="title2">{result.planName}</AppText>
+              {result.days.flatMap((day) => day.exerciseIds).map((id) => (
+                <View key={id} style={{ flexDirection: 'row', justifyContent: 'space-between', paddingVertical: 6, borderTopWidth: 1, borderTopColor: colors.hairline }}>
+                  <AppText variant="body">{exerciseTitle(id, [], language)}</AppText>
+                  <AppText variant="footnote" tone="tertiary">3 × 8</AppText>
+                </View>
               ))}
+              <Button label="Start session" onPress={() => {
+                const ids = result.days.flatMap((day) => day.exerciseIds);
+                void startWorkout(null).then(async (id) => {
+                  for (const key of ids) await addWorkoutExercise(id, key);
+                  router.push({ pathname: '/workout', params: { id: String(id) } });
+                });
+              }} />
             </Glass>
           ) : null}
           {error ? <AppText variant="footnote" tone="move">{error}</AppText> : null}
-          <ScrollView horizontal showsHorizontalScrollIndicator={false} nestedScrollEnabled style={{ flexGrow: 0 }} contentContainerStyle={{ gap: 8, paddingRight: 32, paddingVertical: 4 }}>
+          <ScrollView horizontal showsHorizontalScrollIndicator={false} nestedScrollEnabled style={{ flexGrow: 0, marginHorizontal: -4 }} contentContainerStyle={{ gap: 8, paddingHorizontal: 4, paddingRight: 28, paddingVertical: 6 }}>
             {prompts.map((prompt) => (
               <PressableScale key={prompt} haptic="selection" onPress={() => { setMessage(prompt); setMode(prompt === t('makePlan') ? 'plan' : 'chat'); }}>
-                <Glass><AppText variant="footnote">{prompt}</AppText></Glass>
+                <View style={{ borderRadius: 20, borderWidth: 1, borderColor: colors.hairlineStrong, paddingHorizontal: 14, paddingVertical: 10 }}>
+                  <AppText variant="footnote">{prompt}</AppText>
+                </View>
               </PressableScale>
             ))}
           </ScrollView>

@@ -10,7 +10,8 @@ import { Glass } from '@/ui/glass';
 import { PhotoCard, photos } from '@/ui/photo';
 import { PressableScale } from '@/ui/pressable';
 import { AppText } from '@/ui/text';
-import { space, tabClearance } from '@/ui/theme';
+import { useChromeInset } from '@/ui/chrome';
+import { space } from '@/ui/theme';
 
 const PROGRAMS = [
   { key: 'push', title: 'Push', minutes: '45 min', image: photos.push },
@@ -21,6 +22,7 @@ const PROGRAMS = [
 
 export default function TrainScreen() {
   const { t } = useApp();
+  const bottom = useChromeInset();
   const [tab, setTab] = useState<'programs' | 'exercises' | 'history'>('programs');
 
   function begin() {
@@ -28,7 +30,7 @@ export default function TrainScreen() {
   }
 
   return (
-    <ScrollView contentInsetAdjustmentBehavior="automatic" contentContainerStyle={{ paddingHorizontal: space.lg, paddingTop: space.xl, paddingBottom: tabClearance, gap: space.md }}>
+    <ScrollView contentInsetAdjustmentBehavior="automatic" contentContainerStyle={{ paddingHorizontal: space.lg, paddingTop: space.xl, paddingBottom: bottom, gap: space.md }}>
       <AppText variant="largeTitle">{t('train')}</AppText>
       <View style={{ flexDirection: 'row', borderRadius: 16, borderWidth: 1, borderColor: 'rgba(255,255,255,0.08)', padding: 4 }}>
         {(['programs', 'exercises', 'history'] as const).map((item) => (

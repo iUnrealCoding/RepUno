@@ -4,6 +4,7 @@ import type { ReactNode } from 'react';
 import { StyleSheet, View } from 'react-native';
 
 import { LogoMark } from './brand';
+import { PhotoCard, photos } from './photo';
 import { AppText } from './text';
 import { radius } from './theme';
 
@@ -55,12 +56,15 @@ export function DisplayHeader({ title, date, avatar = 'A' }: { title: string; da
   );
 }
 
+const COVERS = [photos.hypertrophy, photos.nutrition, photos.sleep, photos.overload, photos.train, photos.recover, photos.coach];
+
 export function HeroBanner({ kicker, title, detail }: { kicker: string; title: string; detail?: string }) {
+  const index = [...kicker].reduce((sum, char) => sum + char.charCodeAt(0), 0) % COVERS.length;
   return (
-    <MeshBackdrop>
-      <AppText variant="kicker" style={{ color: 'rgba(255,255,255,0.72)' }}>{kicker}</AppText>
-      <AppText variant="title1" style={{ color: '#FFFFFF' }}>{title}</AppText>
-      {detail ? <AppText variant="footnote" style={{ color: 'rgba(255,255,255,0.78)' }}>{detail}</AppText> : null}
-    </MeshBackdrop>
+    <PhotoCard source={COVERS[index] ?? photos.train} height={210}>
+      <AppText variant="kicker">{kicker}</AppText>
+      <AppText variant="title1">{title}</AppText>
+      {detail ? <AppText variant="footnote">{detail}</AppText> : null}
+    </PhotoCard>
   );
 }

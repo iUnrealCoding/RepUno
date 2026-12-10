@@ -1,24 +1,27 @@
 import { Image } from 'expo-image';
 import * as ImagePicker from 'expo-image-picker';
 import { Directory, File, Paths } from 'expo-file-system';
-import { router, useFocusEffect } from 'expo-router';
+import { useFocusEffect } from 'expo-router';
 import { useCallback, useState } from 'react';
 import { ActivityIndicator, ScrollView, TextInput, View } from 'react-native';
+import Svg, { Polyline } from 'react-native-svg';
 
 import { addMeasurement, addPhoto, addWeight, listMeasurements, listPhotos, listWeights, type Measurement, type ProgressPhoto, type WeightPoint } from '@/db/body';
+import { listFinishedWorkouts } from '@/db/train';
 import { addDays, todayISO } from '@/features/dates';
 import { useApp } from '@/features/state';
 import { formatNumber, parseDecimal } from '@/features/units/convert';
 import { Button } from '@/ui/button';
-import { DisplayHeader } from '@/ui/hero';
 import { Glass } from '@/ui/glass';
 import { LineChart } from '@/ui/line-chart';
 import { PressableScale } from '@/ui/pressable';
 import { AppText } from '@/ui/text';
-import { colors, space, tabClearance } from '@/ui/theme';
+import { useChromeInset } from '@/ui/chrome';
+import { colors, space } from '@/ui/theme';
 
 export default function ProgressScreen() {
   const { t, language } = useApp();
+  const bottom = useChromeInset();
   const [weights, setWeights] = useState<WeightPoint[]>([]);
   const [measures, setMeasures] = useState<Measurement[]>([]);
   const [photos, setPhotos] = useState<ProgressPhoto[]>([]);
@@ -29,15 +32,19 @@ export default function ProgressScreen() {
   const [selected, setSelected] = useState<number[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
-  const [span, setSpan] = useState<30 | 90 | 180 | 365>(90);
+  const [span, setSpan] = useState<7 | 30 | 90 | 180 | 365>(90);
+  const [volume, setVolume] = useState(0);
+  const [sessions, setSessions] = useState(0);
 
   const load = useCallback(() => {
     setError(null);
-    void Promise.all([listWeights(), listMeasurements(), listPhotos()])
-      .then(([weightRows, measureRows, photoRows]) => {
+    void Promise.all([listWeights(), listMeasurements(), listPhotos(), listFinishedWorkouts()])
+      .then(([weightRows, measureRows, photoRows, workouts]) => {
         setWeights(weightRows);
         setMeasures(measureRows);
         setPhotos(photoRows);
+        setVolume(workouts.reduce((sum, workout) => sum + workout.volume, 0));
+        setSessions(workouts.length);
         if (photoRows.some((photo) => photo.path.startsWith('demo'))) setSelected(photoRows.slice(-2).map((photo) => photo.id));
         setLoading(false);
       })
@@ -119,7 +126,7 @@ export default function ProgressScreen() {
       <ScrollView
         contentInsetAdjustmentBehavior="automatic"
         keyboardShouldPersistTaps="handled"
-        contentContainerStyle={{ paddingHorizontal: space.md, paddingBottom: tabClearance, gap: space.lg }}
+        contentContainerStyle={{ paddingHorizontal: space.md, paddingBottom: bottom, gap: space.lg }}
       >
         <AppText variant="kicker" tone="secondary">UnoRep</AppText>
         <AppText variant="largeTitle">Progress</AppText>
@@ -131,26 +138,16 @@ export default function ProgressScreen() {
           </Glass>
         ) : null}
 
-        <PressableScale haptic="selection" onPress={() => router.push('/analytics')}>
-          <Glass>
-            <AppText variant="headline">{t('analytics')}</AppText>
-            <AppText variant="footnote" tone="secondary">
-              {t('weeklyVolume')}
-            </AppText>
-          </Glass>
-        </PressableScale>
-        <PressableScale haptic="selection" onPress={() => router.push('/recover')}>
-          <Glass>
-            <AppText variant="headline">{t('recover')}</AppText>
-            <AppText variant="footnote" tone="secondary">
-              {t('checkIn')}
-            </AppText>
-          </Glass>
-        </PressableScale>
         <Glass style={{ gap: space.sm }}>
-          <AppText variant="headline">{t('bodyWeight')}</AppText>
+          <View style={{ flexDirection: 'row', alignItems: 'flex-end', gap: 10 }}>
+            <AppText variant="metric">{formatNumber(shownWeights.at(-1)?.kg ?? 0, 1, language)}</AppText>
+            <AppText variant="title3">kg</AppText>
+            <View style={{ marginBottom: 10, paddingHorizontal: 8, paddingVertical: 4, borderRadius: 12, backgroundColor: 'rgba(250,17,79,0.16)' }}>
+              <AppText variant="footnote" tone="move">{formatNumber((shownWeights.at(-1)?.kg ?? 0) - (shownWeights[0]?.kg ?? 0), 1, language)} kg</AppText>
+            </View>
+          </View>
           <View style={{ flexDirection: 'row', gap: 8 }}>
-            {([['1M', 30], ['3M', 90], ['6M', 180], ['1Y', 365]] as const).map(([label, days]) => {
+            {([['1W', 7], ['1M', 30], ['3M', 90], ['6M', 180], ['1Y', 365]] as const).map(([label, days]) => {
               const selected = span === days;
               return (
                 <PressableScale key={label} haptic="selection" onPress={() => setSpan(days)}>
@@ -166,11 +163,31 @@ export default function ProgressScreen() {
           ) : (
             <LineChart values={shownWeights.map((point) => point.kg)} color={colors.accent} />
           )}
-          <View style={{ flexDirection: 'row', gap: 8 }}>
-            <Glass style={{ flex: 1 }}><AppText variant="caption2" tone="tertiary">{t('bodyWeight')}</AppText><AppText variant="title3">{formatNumber(shownWeights.at(-1)?.kg ?? 0, 1, language)}</AppText></Glass>
-            <Glass style={{ flex: 1 }}><AppText variant="caption2" tone="tertiary">{t('delta')}</AppText><AppText variant="title3">{formatNumber((shownWeights.at(-1)?.kg ?? 0) - (shownWeights[0]?.kg ?? 0), 1, language)}</AppText></Glass>
-            <Glass style={{ flex: 1 }}><AppText variant="caption2" tone="tertiary">{t('goal')}</AppText><AppText variant="title3">62</AppText></Glass>
+          <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>
+            {[
+              ['Bench PR', '42.5 kg'],
+              [t('weeklyVolume'), formatNumber(volume, 0, language)],
+              [t('train'), String(sessions)],
+              ['Streak', String(sessions)],
+            ].map(([label, value]) => (
+              <View key={label} style={{ width: '47%' }}>
+                <Glass>
+                  <AppText variant="caption2" tone="tertiary">{label}</AppText>
+                  <AppText variant="title3">{value}</AppText>
+                </Glass>
+              </View>
+            ))}
           </View>
+          <AppText variant="headline">Personal records</AppText>
+          {([['Bench press', '42.5'], ['Barbell row', '50'], ['Squat', '80']] as const).map(([name, value]) => (
+            <View key={name} style={{ flexDirection: 'row', alignItems: 'center', gap: 12, paddingVertical: 8, borderTopWidth: 1, borderTopColor: colors.hairline }}>
+              <View style={{ flex: 1 }}>
+                <AppText variant="body">{name}</AppText>
+                <AppText variant="footnote" tone="secondary">{value} kg</AppText>
+              </View>
+              <MiniSpark values={shownWeights.map((point) => point.kg)} />
+            </View>
+          ))}
           <TextInput value={kg} onChangeText={setKg} placeholder={t('kgLabel')} placeholderTextColor={colors.textTertiary} keyboardType="decimal-pad" style={field} />
           <Button label={t('dashWeighIn')} onPress={() => void saveWeight()} />
         </Glass>
@@ -235,6 +252,27 @@ export default function ProgressScreen() {
         </Glass>
       </ScrollView>
     </>
+  );
+}
+
+function MiniSpark({ values }: { values: number[] }) {
+  if (values.length < 2) return null;
+  const width = 72;
+  const height = 28;
+  const min = Math.min(...values);
+  const max = Math.max(...values);
+  const span = max - min || 1;
+  const points = values
+    .map((value, index) => {
+      const x = (index / (values.length - 1)) * width;
+      const y = height - ((value - min) / span) * (height - 4) - 2;
+      return `${x},${y}`;
+    })
+    .join(' ');
+  return (
+    <Svg width={width} height={height}>
+      <Polyline points={points} fill="none" stroke="#1EE4E1" strokeWidth={1.5} />
+    </Svg>
   );
 }
 

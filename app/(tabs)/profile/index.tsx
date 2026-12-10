@@ -11,11 +11,13 @@ import { DisplayHeader } from '@/ui/hero';
 import { Glass } from '@/ui/glass';
 import { PressableScale } from '@/ui/pressable';
 import { AppText } from '@/ui/text';
-import { radius, space, tabClearance } from '@/ui/theme';
+import { useChromeInset } from '@/ui/chrome';
+import { radius, space } from '@/ui/theme';
 import { useColors } from '@/ui/theme-context';
 
 export default function SettingsScreen() {
   const { t, profile, language, saveProfile, setLanguage, foodKind } = useApp();
+  const bottom = useChromeInset();
   const { preference, setAppearance } = useAppearance();
   const colors = useColors();
   const auth = useAuth();
@@ -26,15 +28,13 @@ export default function SettingsScreen() {
     <>
       <ScrollView
         contentInsetAdjustmentBehavior="automatic"
-        contentContainerStyle={{ paddingHorizontal: space.md, paddingBottom: tabClearance, gap: space.lg }}
+        contentContainerStyle={{ paddingHorizontal: space.md, paddingBottom: bottom, gap: space.lg }}
       >
         <DisplayHeader title={t('profile')} date={t('settings')} />
         <Glass>
           <View style={{ flexDirection: 'row', alignItems: 'center', gap: 16 }}>
-            <View style={{ width: 76, height: 76, borderRadius: 38, borderWidth: 3, borderColor: colors.accent, alignItems: 'center', justifyContent: 'center' }}>
-              <View style={{ width: 62, height: 62, borderRadius: 31, backgroundColor: colors.accent, alignItems: 'center', justifyContent: 'center' }}>
-                <AppText variant="title2" tone="onAccent">{initial}</AppText>
-              </View>
+            <View style={{ width: 72, height: 72, borderRadius: 36, borderWidth: 1, borderColor: colors.hairlineStrong, alignItems: 'center', justifyContent: 'center' }}>
+              <AppText variant="title2">{initial}</AppText>
             </View>
             <View style={{ flex: 1, flexDirection: 'row', justifyContent: 'space-between' }}>
               <View>
@@ -156,10 +156,10 @@ export default function SettingsScreen() {
 
 function Row({ icon, tint, label, value, onPress }: { icon: string; tint: string; label: string; value?: string; onPress: () => void }) {
   return (
-    <PressableScale feedback="row" haptic="selection" onPress={onPress} style={{ paddingVertical: 8 }}>
+    <PressableScale feedback="row" haptic="selection" onPress={onPress} style={{ paddingVertical: 4 }}>
       <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12 }}>
-        <View style={{ width: 32, height: 32, borderRadius: 8, backgroundColor: tint, alignItems: 'center', justifyContent: 'center' }}>
-          <AppText variant="caption1" tone="onAccent">{icon}</AppText>
+        <View style={{ width: 32, height: 32, borderRadius: 8, borderWidth: 1, borderColor: tint, alignItems: 'center', justifyContent: 'center' }}>
+          <AppText variant="caption1">{icon}</AppText>
         </View>
         <AppText variant="body" style={{ flex: 1 }}>{label}</AppText>
         <AppText variant="footnote" tone="secondary">{value ?? ''}</AppText>
@@ -192,10 +192,10 @@ function Choice({
                 borderCurve: 'continuous',
                 alignItems: 'center',
                 justifyContent: 'center',
-                backgroundColor: selected ? colors.accent : colors.surfaceElevated,
+                backgroundColor: selected ? '#FFFFFF' : colors.surfaceElevated,
               }}
             >
-              <AppText variant="headline" tone={selected ? 'onAccent' : 'primary'}>
+              <AppText variant="headline" tone={selected ? 'ink' : 'primary'}>
                 {option.label}
               </AppText>
             </View>

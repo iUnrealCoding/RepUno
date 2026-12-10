@@ -2,8 +2,9 @@ import * as Haptics from 'expo-haptics';
 import { router } from 'expo-router';
 import { useCallback, useEffect, useState } from 'react';
 import { ScrollView, View } from 'react-native';
+import Svg, { Circle } from 'react-native-svg';
 import { Gesture, GestureDetector } from 'react-native-gesture-handler';
-import Animated, { FadeIn, useAnimatedStyle, useSharedValue, withSpring, withTiming } from 'react-native-reanimated';
+import Animated, { FadeIn, useAnimatedStyle, useSharedValue, withSpring } from 'react-native-reanimated';
 import { scheduleOnRN } from 'react-native-worklets';
 
 import { addWater, applyTemplate, listTemplates, saveTemplate, waterTarget, waterTotal, type MealTemplate, type TemplateItem } from '@/db/diary';
@@ -11,21 +12,20 @@ import { deleteEntry, isCelebrated, listEntries, listMeals, markCelebrated } fro
 import { mealTitle, type Entry, type Meal } from '@/db/types';
 import { formatDay, isToday } from '@/features/dates';
 import { useApp } from '@/features/state';
-import { displayEnergy, formatEnergy, formatNumber } from '@/features/units/convert';
-import { SectionHeader } from '@/ui/brand';
-import { CountUp } from '@/ui/count-up';
+import { formatEnergy, formatNumber } from '@/features/units/convert';
 import { SwipeRow } from '@/ui/system';
 import { DaySwitcher } from '@/ui/day-switcher';
 import { MealGlyph } from '@/ui/glyphs';
 import { Glass } from '@/ui/glass';
-import { ActivityRings, GlowRing } from '@/ui/glow-ring';
 import { Icon } from '@/ui/icon';
 import { PressableScale } from '@/ui/pressable';
 import { AppText } from '@/ui/text';
-import { colors, rings, space, tabClearance } from '@/ui/theme';
+import { useChromeInset } from '@/ui/chrome';
+import { colors, rings, space } from '@/ui/theme';
 
 export default function TodayScreen() {
   const { t, language, date, shiftDate, profile, revision, refresh, foodKind } = useApp();
+  const bottom = useChromeInset();
   const [meals, setMeals] = useState<Meal[]>([]);
   const [entries, setEntries] = useState<Entry[]>([]);
   const [celebrated, setCelebrated] = useState(false);
@@ -56,8 +56,6 @@ export default function TodayScreen() {
   const protein = sum(entries, 'protein_g');
   const carbs = sum(entries, 'carbs_g');
   const fat = sum(entries, 'fat_g');
-  const remaining = kcalTarget - consumed;
-  const over = remaining < 0;
   const ratio = kcalTarget > 0 ? consumed / kcalTarget : 0;
 
   useEffect(() => {
@@ -97,7 +95,7 @@ export default function TodayScreen() {
     <>
       <ScrollView
         contentInsetAdjustmentBehavior="automatic"
-        contentContainerStyle={{ paddingHorizontal: space.md, paddingBottom: tabClearance, gap: space.md }}
+        contentContainerStyle={{ paddingHorizontal: space.md, paddingBottom: bottom, gap: space.md }}
       >
         <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'flex-end' }}>
           <View>
@@ -128,55 +126,39 @@ export default function TodayScreen() {
             />
 
             <Glass style={{ marginTop: space.md, alignItems: 'center', gap: space.lg }}>
-              <ActivityRings
-                size={200}
-                tracks={[
-                  { progress: ratio, color: rings.calories, label: t('calories') },
-                  { progress: (profile?.proteinG ?? 0) > 0 ? protein / (profile?.proteinG ?? 1) : 0, color: rings.protein, label: t('protein'), delayMs: 80 },
-                  { progress: (profile?.carbsG ?? 0) > 0 ? carbs / (profile?.carbsG ?? 1) : 0, color: rings.carbs, label: t('carbs'), delayMs: 150 },
-                ]}
-              >
-                <AppText variant="metric">{Math.round(Math.abs(remaining))}</AppText>
-                <AppText variant="footnote" tone="secondary">kcal left</AppText>
-              </ActivityRings>
-              <AppText variant="footnote" tone="tertiary">
-                {formatEnergy(consumed, unit, language)} / {formatEnergy(kcalTarget, unit, language)} {unit === 'kj' ? t('kj') : t('kcal')}
-              </AppText>
-              {ratio >= 0.98 && ratio <= 1.05 ? (
-                <AppText variant="footnote" tone="exercise" style={{ letterSpacing: 0.4 }}>
-                  {t('goalReached')}
-                </AppText>
-              ) : null}
-              <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignSelf: 'stretch' }}>
-                <Macro label={t('protein')} color={rings.protein} amount={protein} target={profile?.proteinG ?? 0} delay={70} language={language} />
-                <Macro label={t('carbs')} color={rings.carbs} amount={carbs} target={profile?.carbsG ?? 0} delay={140} language={language} />
-                <Macro label={t('fat')} color={rings.fat} amount={fat} target={profile?.fatG ?? 0} delay={210} language={language} />
+              <KcalArc progress={ratio} value={Math.round(consumed)} unit={unit === 'kj' ? t('kj') : 'kcal'} />
+              <View style={{ alignSelf: 'stretch', gap: 12 }}>
+                <MacroBar label={t('protein')} color={rings.protein} amount={protein} target={profile?.proteinG ?? 0} />
+                <MacroBar label={t('carbs')} color={rings.carbs} amount={carbs} target={profile?.carbsG ?? 0} />
+                <MacroBar label={t('fat')} color={rings.fat} amount={fat} target={profile?.fatG ?? 0} />
               </View>
             </Glass>
           </Animated.View>
         </GestureDetector>
-        <Glass style={{ gap: space.sm }}>
-          <SectionHeader title={t('water')} />
+        <View style={{ flexDirection: 'row', gap: 16 }}>
+          <PressableScale feedback="row" haptic="selection" onPress={() => router.push({ pathname: '/meal-photo', params: { date } })}>
+            <AppText variant="footnote" tone="secondary">{t('mealPhoto')}</AppText>
+          </PressableScale>
+          <PressableScale feedback="row" haptic="selection" onPress={() => router.push('/(tabs)/nutrition/micros')}>
+            <AppText variant="footnote" tone="secondary">{t('micros')}</AppText>
+          </PressableScale>
+        </View>
+        <Glass style={{ flexDirection: 'row', alignItems: 'center', gap: space.md }}>
           <WaterFill fraction={waterGoal > 0 ? water / waterGoal : 0} />
-          <AppText variant="title3">{formatNumber(water, 0, language)} / {formatNumber(waterGoal, 0, language)} ml</AppText>
-          <View style={{ flexDirection: 'row', gap: 8 }}>
-            <PressableScale haptic="light" accessibilityLabel="+250" onPress={() => void addWater(date, 250).then(refresh)} style={{ flex: 1 }}>
-              <View style={{ minHeight: 44, borderRadius: 16, backgroundColor: colors.surface, alignItems: 'center', justifyContent: 'center' }}><AppText variant="headline" tone="stand">+250</AppText></View>
+          <View style={{ flex: 1, gap: 4 }}>
+            <AppText variant="footnote" tone="secondary">{t('water')}</AppText>
+            <AppText variant="title3">{formatNumber(water, 0, language)} ml</AppText>
+            <AppText variant="caption1" tone="tertiary">{formatNumber(waterGoal, 0, language)} ml</AppText>
+          </View>
+          <View style={{ gap: 8 }}>
+            <PressableScale haptic="light" accessibilityLabel="+250" onPress={() => void addWater(date, 250).then(refresh)}>
+              <View style={{ minHeight: 36, paddingHorizontal: 12, borderRadius: 16, backgroundColor: colors.surface, alignItems: 'center', justifyContent: 'center' }}><AppText variant="footnote" tone="stand">+250</AppText></View>
             </PressableScale>
-            <PressableScale haptic="light" accessibilityLabel="+500" onPress={() => void addWater(date, 500).then(refresh)} style={{ flex: 1 }}>
-              <View style={{ minHeight: 44, borderRadius: 16, backgroundColor: colors.surface, alignItems: 'center', justifyContent: 'center' }}><AppText variant="headline" tone="stand">+500</AppText></View>
+            <PressableScale haptic="light" accessibilityLabel="+500" onPress={() => void addWater(date, 500).then(refresh)}>
+              <View style={{ minHeight: 36, paddingHorizontal: 12, borderRadius: 16, backgroundColor: colors.surface, alignItems: 'center', justifyContent: 'center' }}><AppText variant="footnote" tone="stand">+500</AppText></View>
             </PressableScale>
           </View>
         </Glass>
-        <PressableScale feedback="row" haptic="selection" onPress={() => router.push({ pathname: '/meal-photo', params: { date } })}>
-          <AppText variant="body" tone="accent">{t('mealPhoto')}</AppText>
-        </PressableScale>
-        <PressableScale feedback="row" haptic="selection" onPress={() => router.push('/(tabs)/nutrition/micros')}>
-          <AppText variant="body" tone="accent">
-            {t('micros')}
-          </AppText>
-        </PressableScale>
-
         {meals.map((meal) => {
           const rows = entries.filter((entry) => entry.mealId === meal.id);
           const mealKcal = rows.reduce((total, entry) => total + (entry.values.kcal ?? 0), 0);
@@ -269,32 +251,38 @@ function templateItem(entry: Entry): TemplateItem {
   };
 }
 
-function Macro({
-  label,
-  color,
-  amount,
-  target,
-  delay,
-  language,
-}: {
-  label: string;
-  color: string;
-  amount: number;
-  target: number;
-  delay: number;
-  language: 'en' | 'de';
-}) {
-  const left = Math.max(target - amount, 0);
+function KcalArc({ progress, value, unit }: { progress: number; value: number; unit: string }) {
+  const size = 168;
+  const stroke = 14;
+  const r = (size - stroke) / 2;
+  const c = 2 * Math.PI * r;
+  const arc = c * 0.75;
+  const filled = arc * Math.max(0, Math.min(progress, 1));
   return (
-    <View style={{ alignItems: 'center', gap: 8, flex: 1 }}>
-      <GlowRing progress={target > 0 ? amount / target : 0} color={color} size={72} stroke={8} delayMs={delay} label={label} />
-      <CountUp value={amount} digits={amount >= 100 ? 0 : 1} language={language} variant="headline" />
-      <AppText variant="caption1" tone="secondary">
-        {label}
-      </AppText>
-      <AppText variant="caption2" tone="tertiary">
-        {formatNumber(left, 0, language)} g
-      </AppText>
+    <View style={{ width: size, height: size, alignItems: 'center', justifyContent: 'center' }}>
+      <Svg width={size} height={size}>
+        <Circle cx={size / 2} cy={size / 2} r={r} stroke="rgba(255,255,255,0.08)" strokeWidth={stroke} fill="none" strokeDasharray={`${arc} ${c}`} strokeLinecap="round" rotation={135} origin={`${size / 2}, ${size / 2}`} />
+        <Circle cx={size / 2} cy={size / 2} r={r} stroke="#FA114F" strokeWidth={stroke} fill="none" strokeDasharray={`${filled} ${c}`} strokeLinecap="round" rotation={135} origin={`${size / 2}, ${size / 2}`} />
+      </Svg>
+      <View style={{ position: 'absolute', alignItems: 'center' }}>
+        <AppText variant="metric">{value}</AppText>
+        <AppText variant="footnote" tone="secondary">{unit}</AppText>
+      </View>
+    </View>
+  );
+}
+
+function MacroBar({ label, color, amount, target }: { label: string; color: string; amount: number; target: number }) {
+  const ratio = target > 0 ? Math.min(amount / target, 1) : 0;
+  return (
+    <View style={{ gap: 4 }}>
+      <View style={{ flexDirection: 'row', justifyContent: 'space-between' }}>
+        <AppText variant="caption1" tone="secondary">{label}</AppText>
+        <AppText variant="caption1">{Math.round(amount)} / {Math.round(target)} g</AppText>
+      </View>
+      <View style={{ height: 6, borderRadius: 3, backgroundColor: 'rgba(255,255,255,0.08)' }}>
+        <View style={{ width: `${ratio * 100}%`, height: 6, borderRadius: 3, backgroundColor: color }} />
+      </View>
     </View>
   );
 }
@@ -317,6 +305,7 @@ function EntryRow({
   const grams = entry.grams == null ? entry.amountLabel : `${trimNum(entry.grams, language)} g`;
   return (
     <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8, borderTopWidth: 1, borderTopColor: colors.separator, marginTop: space.sm }}>
+      <View style={{ width: 36, height: 36, borderRadius: 8, backgroundColor: colors.surface }} />
       <PressableScale feedback="row" haptic="selection" onPress={onOpen} style={{ flex: 1, paddingVertical: 8 }}>
         <AppText variant="body" numberOfLines={1}>
           {entry.name}
@@ -336,14 +325,10 @@ function EntryRow({
 }
 
 function WaterFill({ fraction }: { fraction: number }) {
-  const width = useSharedValue(0);
-  useEffect(() => {
-    width.set(withTiming(Math.max(0, Math.min(fraction, 1)), { duration: 700 }));
-  }, [fraction, width]);
-  const fill = useAnimatedStyle(() => ({ width: `${width.get() * 100}%` }));
+  const clamped = Math.max(0, Math.min(fraction, 1));
   return (
-    <View style={{ height: 18, borderRadius: 9, backgroundColor: 'rgba(30,228,225,0.16)', overflow: 'hidden' }}>
-      <Animated.View style={[{ height: 18, borderRadius: 9, backgroundColor: '#1EE4E1' }, fill]} />
+    <View style={{ width: 48, height: 68, borderRadius: 14, borderWidth: 1, borderColor: 'rgba(30,228,225,0.55)', overflow: 'hidden', justifyContent: 'flex-end', backgroundColor: 'rgba(30,228,225,0.08)' }}>
+      <View style={{ height: `${clamped * 100}%`, backgroundColor: 'rgba(30,228,225,0.7)' }} />
     </View>
   );
 }

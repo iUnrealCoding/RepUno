@@ -17,7 +17,8 @@ import { Glass } from '@/ui/glass';
 import { HeroBanner } from '@/ui/hero';
 import { NutrientBar } from '@/ui/nutrient-bar';
 import { AppText } from '@/ui/text';
-import { colors, rings, space, tabClearance } from '@/ui/theme';
+import { useChromeInset } from '@/ui/chrome';
+import { colors, rings, space } from '@/ui/theme';
 
 const GROUP_KEY = {
   energy: 'groupEnergy',
@@ -30,6 +31,7 @@ const GROUP_KEY = {
 
 export default function NutritionScreen() {
   const { t, language, date, shiftDate, profile, revision } = useApp();
+  const bottom = useChromeInset();
   const [entries, setEntries] = useState<Entry[]>([]);
   const [showAll, setShowAll] = useState(false);
 
@@ -65,7 +67,7 @@ export default function NutritionScreen() {
       <Stack.Screen options={{ headerShown: false }} />
       <ScrollView
         contentInsetAdjustmentBehavior="automatic"
-        contentContainerStyle={{ paddingHorizontal: space.md, paddingBottom: tabClearance, gap: space.lg }}
+        contentContainerStyle={{ paddingHorizontal: space.md, paddingBottom: bottom, gap: space.lg }}
       >
         <HeroBanner kicker={t('nutrition')} title={t('micros')} detail={formatDay(date, language)} />
         <DaySwitcher

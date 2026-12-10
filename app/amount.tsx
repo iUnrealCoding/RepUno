@@ -12,7 +12,7 @@ import { formatNumber, parseDecimal } from '@/features/units/convert';
 import { todayISO } from '@/features/dates';
 import { Button } from '@/ui/button';
 import { Glass } from '@/ui/glass';
-import { MeshBackdrop } from '@/ui/hero';
+import { PhotoCard, photos } from '@/ui/photo';
 import { GlowRing } from '@/ui/glow-ring';
 import { MacroSplit } from '@/ui/macro-split';
 import { PressableScale } from '@/ui/pressable';
@@ -190,10 +190,10 @@ export default function AmountScreen() {
           </View>
         ) : null}
 
-        <MeshBackdrop>
-          <AppText variant="kicker" style={{ color: 'rgba(255,255,255,0.72)' }}>{active?.brand ?? t('amount')}</AppText>
-          <AppText variant="title1" style={{ color: '#FFFFFF' }}>{active?.name ?? t('amount')}</AppText>
-        </MeshBackdrop>
+        <PhotoCard source={photos.nutrition} height={200}>
+          <AppText variant="kicker">{active?.brand ?? t('amount')}</AppText>
+          <AppText variant="title1">{active?.name ?? t('amount')}</AppText>
+        </PhotoCard>
         <AppText variant="kicker" tone="secondary">{t('grams')}</AppText>
         <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12 }}>
           <PressableScale

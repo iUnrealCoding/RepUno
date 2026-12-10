@@ -1,7 +1,7 @@
 import * as Haptics from 'expo-haptics';
 import { Stack, router, useFocusEffect, useLocalSearchParams } from 'expo-router';
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { AppState, ScrollView, TextInput, View } from 'react-native';
+import { AppState, Image, ScrollView, TextInput, View } from 'react-native';
 
 import {
   createRoutine,
@@ -21,10 +21,9 @@ import { suggestOverload } from '@/features/train/programs';
 import { clearRestNotification, scheduleRestEnd } from '@/features/train/rest';
 import { useApp } from '@/features/state';
 import { parseDecimal } from '@/features/units/convert';
-import { volumeKg } from '@/features/train/e1rm';
-
 import { Glass } from '@/ui/glass';
 import { GlowRing } from '@/ui/glow-ring';
+import { photos } from '@/ui/photo';
 import { SwipeRow } from '@/ui/system';
 import { PressableScale } from '@/ui/pressable';
 import { AppText } from '@/ui/text';
@@ -44,6 +43,8 @@ export default function WorkoutScreen() {
   const [now, setNow] = useState(0);
   const restUntil = useRef<number | null>(null);
   const [remain, setRemain] = useState(rest === '1' ? 75 : 0);
+  const [focus, setFocus] = useState(0);
+  const [menu, setMenu] = useState(false);
   const [routineName, setRoutineName] = useState('');
   const [draft, setDraft] = useState<Record<string, { weight: string; reps: string; rpe: string; warmup: boolean }>>({});
 
@@ -143,17 +144,30 @@ export default function WorkoutScreen() {
       >
         <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' }}>
           <AppText variant="kicker">UnoRep</AppText>
-          <PressableScale haptic="medium" onPress={() => {
-            void finishWorkout(workoutId).then(() => {
-              void clearRestNotification();
-              router.replace({ pathname: '/workout-detail', params: { id: String(workoutId), celebrate: '1' } });
-            });
-          }}>
-            <AppText variant="headline" tone="accent">{t('finishWorkout')}</AppText>
-          </PressableScale>
+          <View style={{ flexDirection: 'row', alignItems: 'center', gap: 16 }}>
+            <PressableScale haptic="selection" accessibilityLabel={t('saveRoutine')} onPress={() => setMenu(true)}>
+              <AppText variant="title2">…</AppText>
+            </PressableScale>
+            <PressableScale haptic="medium" onPress={() => {
+              void finishWorkout(workoutId).then(() => {
+                void clearRestNotification();
+                router.replace({ pathname: '/workout-detail', params: { id: String(workoutId), celebrate: '1' } });
+              });
+            }}>
+              <AppText variant="headline" tone="accent">{t('finishWorkout')}</AppText>
+            </PressableScale>
+          </View>
         </View>
-        <AppText variant="title1">{keys[0] ? exerciseTitle(keys[0], custom, language) : t('train')}</AppText>
+        <AppText variant="title1">{keys[focus] ? exerciseTitle(keys[focus], custom, language) : t('train')}</AppText>
         <AppText variant="metric" style={{ textAlign: 'center' }}>{clock(elapsed)}</AppText>
+        {keys.length > 0 ? (
+          <View style={{ gap: 8 }}>
+            <View style={{ height: 4, borderRadius: 2, backgroundColor: 'rgba(255,255,255,0.08)', overflow: 'hidden' }}>
+              <View style={{ width: `${((Math.min(focus, keys.length - 1) + 1) / keys.length) * 100}%`, height: 4, backgroundColor: '#FA114F' }} />
+            </View>
+            <AppText variant="footnote" tone="secondary">Exercise {Math.min(focus, keys.length - 1) + 1} of {keys.length}</AppText>
+          </View>
+        ) : null}
         {keys.length === 0 ? (
           <AppText variant="body" tone="secondary">
             {t('emptyWorkout')}
@@ -164,9 +178,12 @@ export default function WorkoutScreen() {
           const last = previous[key] ?? [];
           const form = draftFor(key);
           return (
-            <Glass key={key} style={{ gap: space.sm }}>
-              <PressableScale haptic="selection" onPress={() => router.push({ pathname: '/exercise', params: { key } })}>
-                <AppText variant="headline">{exerciseTitle(key, custom, language)}</AppText>
+            <Glass key={key} style={{ gap: space.sm, borderWidth: indexOfKey(keys, key) === focus ? 1 : 0, borderColor: colors.accent }}>
+              <PressableScale haptic="selection" onPress={() => setFocus(indexOfKey(keys, key))}>
+                <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12 }}>
+                  <Image source={photos.pull} style={{ width: 56, height: 56, borderRadius: 12 }} />
+                  <AppText variant="headline" style={{ flex: 1 }}>{exerciseTitle(key, custom, language)}</AppText>
+                </View>
               </PressableScale>
               <AppText variant="caption1" tone="secondary">
                 {t('previousSession')}: {last.length === 0 ? t('noHistory') : last.map(setLine).join('  ')}
@@ -194,7 +211,7 @@ export default function WorkoutScreen() {
                   </View>
                 </SwipeRow>
               ))}
-              <View style={{ flexDirection: 'row', alignItems: 'center', minHeight: 52 }}>
+              <View style={{ flexDirection: 'row', alignItems: 'center', minHeight: 52, borderRadius: 12, borderWidth: 1, borderColor: colors.accent, paddingHorizontal: 4 }}>
                 <AppText variant="body" style={{ width: 28 }}>{logged.length + 1}</AppText>
                 <AppText variant="caption1" tone="tertiary" style={{ width: 72 }}>—</AppText>
                 <TextInput accessibilityLabel={t('kgLabel')} value={form.weight} onChangeText={(weight) => setDraft((value) => ({ ...value, [key]: { ...form, weight } }))} keyboardType="decimal-pad" placeholder="0" placeholderTextColor={colors.textTertiary} style={cell} />
@@ -203,13 +220,13 @@ export default function WorkoutScreen() {
               </View>
               <View style={{ flexDirection: 'row', gap: 8 }}>
                 <PressableScale haptic="selection" onPress={() => setDraft((value) => ({ ...value, [key]: { ...form, warmup: !form.warmup } }))}>
-                  <View style={{ minHeight: 36, paddingHorizontal: 14, borderRadius: 18, alignItems: 'center', justifyContent: 'center', backgroundColor: form.warmup ? colors.accent : colors.surface }}>
-                    <AppText variant="footnote" tone={form.warmup ? 'onAccent' : 'primary'}>{t('warmup')}</AppText>
+                  <View style={{ minHeight: 36, paddingHorizontal: 14, borderRadius: 18, alignItems: 'center', justifyContent: 'center', backgroundColor: form.warmup ? '#FFFFFF' : colors.surface }}>
+                    <AppText variant="footnote" tone={form.warmup ? 'ink' : 'primary'}>{t('warmup')}</AppText>
                   </View>
                 </PressableScale>
                 <PressableScale haptic="light" onPress={() => void commit(key)}>
-                  <View style={{ minHeight: 36, paddingHorizontal: 14, borderRadius: 18, alignItems: 'center', justifyContent: 'center', borderWidth: 1, borderColor: colors.separator }}>
-                    <AppText variant="footnote" tone="accent">{t('addSet')}</AppText>
+                  <View style={{ minHeight: 36, paddingHorizontal: 14, borderRadius: 18, alignItems: 'center', justifyContent: 'center', backgroundColor: '#FFFFFF' }}>
+                    <AppText variant="footnote" tone="ink">{t('addSet')}</AppText>
                   </View>
                 </PressableScale>
               </View>
@@ -218,55 +235,48 @@ export default function WorkoutScreen() {
         })}
         <PressableScale haptic="light" onPress={() => router.push({ pathname: '/library', params: { workoutId: String(workoutId) } })}>
           <View style={{ minHeight: 56, borderRadius: 16, borderWidth: 1, borderStyle: 'dashed', borderColor: colors.separator, alignItems: 'center', justifyContent: 'center' }}>
-            <AppText variant="headline" tone="accent">{t('addExercise')}</AppText>
-          </View>
-        </PressableScale>
-        <Glass style={{ gap: 8 }}>
-          <AppText variant="headline">{t('saveRoutine')}</AppText>
-          <TextInput
-            value={routineName}
-            onChangeText={setRoutineName}
-            placeholder={t('routineName')}
-            placeholderTextColor={colors.textTertiary}
-            style={field}
-          />
-          <PressableScale
-            haptic="selection"
-            onPress={() => {
-              if (!routineName.trim() || keys.length === 0) return;
-              void createRoutine(routineName.trim(), keys).then(() => setRoutineName(''));
-            }}
-          >
-            <View style={{ minHeight: 44, borderRadius: 12, borderWidth: 1, borderColor: colors.separator, alignItems: 'center', justifyContent: 'center' }}>
-              <AppText variant="headline">{t('saveRoutine')}</AppText>
-            </View>
-          </PressableScale>
-        </Glass>
-        <PressableScale haptic="medium" onPress={() => {
-          void finishWorkout(workoutId).then(() => {
-            void clearRestNotification();
-            router.replace({ pathname: '/workout-detail', params: { id: String(workoutId), celebrate: '1' } });
-          });
-        }}>
-          <View style={{ minHeight: 56, borderRadius: 999, backgroundColor: '#FFFFFF', alignItems: 'center', justifyContent: 'center' }}>
-            <AppText variant="headline" tone="ink">{t('finishWorkout')}</AppText>
+            <AppText variant="headline" tone="secondary">{t('addExercise')}</AppText>
           </View>
         </PressableScale>
       </ScrollView>
-      {remain > 0 ? (
+      {menu ? (
         <View style={restBar}>
-          <GlowRing progress={Math.min(1, remain / REST_SECONDS)} color={colors.stand} size={160} stroke={14} label={t('rest')}>
-            <AppText variant="title1">{clock(remain * 1000)}</AppText>
-          </GlowRing>
-          <View style={{ flexDirection: 'row', gap: 12 }}>
-            <PressableScale haptic="selection" onPress={() => { restUntil.current = (restUntil.current ?? Date.now()) - 15000; }}><AppText variant="headline">−15s</AppText></PressableScale>
-            <PressableScale haptic="selection" onPress={() => { restUntil.current = (restUntil.current ?? Date.now()) + 15000; }}><AppText variant="headline">+15s</AppText></PressableScale>
-            <PressableScale haptic="medium" onPress={() => { restUntil.current = null; setRemain(0); void clearRestNotification(); }}><AppText variant="headline" tone="accent">{t('skipRest')}</AppText></PressableScale>
-          </View>
+          <Glass style={{ gap: 12, width: '100%' }}>
+            <AppText variant="headline">{t('saveRoutine')}</AppText>
+            <TextInput value={routineName} onChangeText={setRoutineName} placeholder={t('routineName')} placeholderTextColor={colors.textTertiary} style={field} />
+            <PressableScale haptic="selection" onPress={() => {
+              if (routineName.trim() && keys.length > 0) void createRoutine(routineName.trim(), keys).then(() => setRoutineName(''));
+              setMenu(false);
+            }}>
+              <View style={{ minHeight: 48, borderRadius: 999, backgroundColor: '#FFFFFF', alignItems: 'center', justifyContent: 'center' }}>
+                <AppText variant="headline" tone="ink">{t('saveRoutine')}</AppText>
+              </View>
+            </PressableScale>
+            <PressableScale haptic="selection" onPress={() => setMenu(false)}><AppText variant="body" tone="secondary" style={{ textAlign: 'center' }}>{t('close')}</AppText></PressableScale>
+          </Glass>
+        </View>
+      ) : null}
+      {remain > 0 ? (
+        <View style={{ position: 'absolute', left: 16, right: 16, bottom: 24 }}>
+          <Glass style={{ flexDirection: 'row', alignItems: 'center', gap: 12 }}>
+            <GlowRing progress={Math.min(1, remain / REST_SECONDS)} color={colors.stand} size={64} stroke={6} label={t('rest')}>
+              <AppText variant="caption1">{clock(remain * 1000)}</AppText>
+            </GlowRing>
+            <View style={{ flex: 1, flexDirection: 'row', justifyContent: 'space-between' }}>
+              <PressableScale haptic="selection" onPress={() => { restUntil.current = (restUntil.current ?? Date.now()) - 15000; }}><AppText variant="headline">−15s</AppText></PressableScale>
+              <PressableScale haptic="medium" onPress={() => { restUntil.current = null; setRemain(0); void clearRestNotification(); }}><AppText variant="headline" tone="accent">{t('skipRest')}</AppText></PressableScale>
+              <PressableScale haptic="selection" onPress={() => { restUntil.current = (restUntil.current ?? Date.now()) + 15000; }}><AppText variant="headline">+15s</AppText></PressableScale>
+            </View>
+          </Glass>
         </View>
       ) : null}
     </>
   );
+}
+
+function indexOfKey(keys: string[], key: string): number {
+  const index = keys.indexOf(key);
+  return index < 0 ? 0 : index;
 }
 
 function setLine(set: TrainSet): string {

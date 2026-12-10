@@ -1,6 +1,7 @@
 import { Stack, useFocusEffect } from 'expo-router';
 import { useCallback, useState } from 'react';
 import { ActivityIndicator, ScrollView, View } from 'react-native';
+import Svg, { Circle, Defs, LinearGradient, Stop } from 'react-native-svg';
 
 import { getCheckIn, lastTrainedByMuscle, listCheckIns, saveCheckIn } from '@/db/checkin';
 import { todayISO } from '@/features/dates';
@@ -8,7 +9,6 @@ import { readinessScore, recoveryAdvice, type CheckIn } from '@/features/recover
 import { useApp } from '@/features/state';
 import { Button } from '@/ui/button';
 import { Glass } from '@/ui/glass';
-import { GlowRing } from '@/ui/glow-ring';
 import { MuscleMap } from '@/ui/muscle-map';
 import { PressableScale } from '@/ui/pressable';
 import { Sheet, Sparkline } from '@/ui/system';
@@ -81,12 +81,16 @@ export default function RecoverScreen() {
             <Button label={t('retry')} onPress={load} />
           </Glass>
         ) : null}
-        <Glass style={{ alignItems: 'center', gap: 8 }}>
-          <GlowRing progress={score / 100} color="#1EE4E1" size={180} stroke={14} label={t('dashReadiness')}>
-            <AppText variant="metric" style={{ fontSize: 48 }}>{score}</AppText>
-          </GlowRing>
-          <AppText variant="body" tone="secondary">{advice === 'rest' ? t('adviceRest') : advice === 'deload' ? t('adviceDeload') : t('adviceTrain')}</AppText>
-        </Glass>
+        <View style={{ alignItems: 'center', gap: 8 }}>
+          <ReadyDial progress={score / 100} score={score} />
+          <AppText variant="footnote" tone="secondary">{advice === 'rest' ? t('adviceRest') : advice === 'deload' ? t('adviceDeload') : t('adviceTrain')}</AppText>
+        </View>
+        <View style={{ flexDirection: 'row', gap: 8 }}>
+          <Glass style={{ flex: 1 }}><AppText variant="caption2" tone="tertiary">{t('sleepHours')}</AppText><AppText variant="title3">{form.sleepHours}h</AppText></Glass>
+          <Glass style={{ flex: 1 }}><AppText variant="caption2" tone="tertiary">Resting</AppText><AppText variant="title3">{48 + form.energy * 4}</AppText></Glass>
+          <Glass style={{ flex: 1 }}><AppText variant="caption2" tone="tertiary">Strain</AppText><AppText variant="title3">{(form.stress * 2.4).toFixed(1)}</AppText></Glass>
+        </View>
+        <Button label={t('checkIn')} onPress={() => setSheet(true)} />
         <Glass style={{ gap: 8 }}>
           <AppText variant="kicker" tone="secondary">{t('sleepHours')}</AppText>
           <Sparkline values={sleep} color="#1EE4E1" label={t('sleepHours')} />
@@ -101,17 +105,43 @@ export default function RecoverScreen() {
           <MuscleMap heat={Object.fromEntries(Object.entries(form.soreness).map(([key, value]) => [key, value / 5]))} />
           <AppText variant="caption1" tone="tertiary">{t('tapMuscle')}</AppText>
         </Glass>
-        <Button label={t('checkIn')} onPress={() => setSheet(true)} />
         <Sheet visible={sheet} onClose={() => setSheet(false)}>
           <AppText variant="title2">{t('checkIn')}</AppText>
           <Slider label={t('sleepHours')} low="4h" high="9h" value={form.sleepHours} min={4} max={9} onChange={(sleepHours) => setForm({ ...form, sleepHours })} />
-          <Slider label={t('sleepQuality')} low="😫" high="😴" value={form.sleepQuality} min={1} max={5} onChange={(sleepQuality) => setForm({ ...form, sleepQuality })} />
-          <Slider label={t('stress')} low="😌" high="🔥" value={form.stress} min={1} max={5} onChange={(stress) => setForm({ ...form, stress })} />
-          <Slider label={t('energy')} low="🪫" high="⚡" value={form.energy} min={1} max={5} onChange={(energy) => setForm({ ...form, energy })} />
+          <Slider label={t('sleepQuality')} low="1" high="5" value={form.sleepQuality} min={1} max={5} onChange={(sleepQuality) => setForm({ ...form, sleepQuality })} />
+          <Slider label={t('stress')} low="1" high="5" value={form.stress} min={1} max={5} onChange={(stress) => setForm({ ...form, stress })} />
+          <Slider label={t('energy')} low="1" high="5" value={form.energy} min={1} max={5} onChange={(energy) => setForm({ ...form, energy })} />
           <Button label={t('save')} onPress={() => { void save(); setSheet(false); }} />
         </Sheet>
       </ScrollView>
     </>
+  );
+}
+
+function ReadyDial({ progress, score }: { progress: number; score: number }) {
+  const size = 230;
+  const stroke = 16;
+  const radius = (size - stroke) / 2;
+  const circ = 2 * Math.PI * radius;
+  const arc = circ * 0.75;
+  const filled = arc * Math.max(0, Math.min(progress, 1));
+  return (
+    <View style={{ width: size, height: size, alignItems: 'center', justifyContent: 'center' }}>
+      <Svg width={size} height={size}>
+        <Defs>
+          <LinearGradient id="ready" x1="0" y1="1" x2="1" y2="0">
+            <Stop offset="0" stopColor="#1EE4E1" />
+            <Stop offset="1" stopColor="#92E82A" />
+          </LinearGradient>
+        </Defs>
+        <Circle cx={size / 2} cy={size / 2} r={radius} stroke="rgba(255,255,255,0.08)" strokeWidth={stroke} fill="none" strokeDasharray={`${arc} ${circ}`} strokeLinecap="round" rotation={135} origin={`${size / 2}, ${size / 2}`} />
+        <Circle cx={size / 2} cy={size / 2} r={radius} stroke="url(#ready)" strokeWidth={stroke} fill="none" strokeDasharray={`${filled} ${circ}`} strokeLinecap="round" rotation={135} origin={`${size / 2}, ${size / 2}`} />
+      </Svg>
+      <View style={{ position: 'absolute', alignItems: 'center' }}>
+        <AppText variant="metric">{score}</AppText>
+        <AppText variant="caption2" tone="secondary">% READY TO PUSH</AppText>
+      </View>
+    </View>
   );
 }
 

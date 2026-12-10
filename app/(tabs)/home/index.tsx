@@ -16,7 +16,8 @@ import { Button } from '@/ui/button';
 import { Glass } from '@/ui/glass';
 import { PhotoCard, photos } from '@/ui/photo';
 import { AppText } from '@/ui/text';
-import { colors, space, tabClearance } from '@/ui/theme';
+import { useChromeInset } from '@/ui/chrome';
+import { colors, space } from '@/ui/theme';
 
 type Dash = {
   kcal: number;
@@ -65,19 +66,21 @@ export default function HomeScreen() {
   const target = profile?.kcalTarget ?? 2100;
   const proteinTarget = profile?.proteinG ?? 140;
   const carbTarget = profile?.carbsG ?? 200;
-  const name = (auth.email ?? 'Athlete').split('@')[0] ?? 'Athlete';
+  const bottom = useChromeInset();
+  const rawName = auth.email?.split('@')[0];
+  const name = rawName && rawName.toLowerCase() !== 'athlete' ? rawName : '';
 
   return (
     <>
       <ScrollView
         contentInsetAdjustmentBehavior="automatic"
         refreshControl={<RefreshControl refreshing={loading && data != null} onRefresh={load} tintColor="#FFFFFF" />}
-        contentContainerStyle={{ paddingHorizontal: space.lg, paddingTop: space.xl, paddingBottom: tabClearance, gap: space.sm }}
+        contentContainerStyle={{ paddingHorizontal: space.lg, paddingTop: space.xl, paddingBottom: bottom, gap: space.sm }}
       >
         <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'flex-end' }}>
           <View style={{ flex: 1, gap: 4 }}>
             <AppText variant="kicker" tone="secondary">{formatDay(todayISO(), language)}</AppText>
-            <AppText variant="largeTitle">Good evening, {name}</AppText>
+            <AppText variant="largeTitle">{name ? `Good evening, ${name}` : 'Good evening'}</AppText>
           </View>
           <View style={{ width: 40, height: 40, borderRadius: 20, borderWidth: 1, borderColor: colors.hairlineStrong, alignItems: 'center', justifyContent: 'center' }}>
             <AppText variant="headline">{name.slice(0, 1).toUpperCase()}</AppText>
@@ -111,9 +114,12 @@ export default function HomeScreen() {
           </View>
           <Glass>
             <AppText variant="footnote" tone="secondary">Weekly volume</AppText>
-            <View style={{ flexDirection: 'row', alignItems: 'flex-end', height: 72, gap: 8 }}>
+            <View style={{ flexDirection: 'row', alignItems: 'flex-end', height: 88, gap: 8 }}>
               {(data?.dayKcal ?? [0, 0, 0, 0, 0, 0, 0]).map((kcal, index) => (
-                <View key={index} style={{ flex: 1, height: Math.max(8, (kcal / Math.max(...(data?.dayKcal ?? [1]), 1)) * 64), borderRadius: 3, backgroundColor: index === 4 ? colors.accent : colors.textPrimary }} />
+                <View key={index} style={{ flex: 1, alignItems: 'center', gap: 6 }}>
+                  <View style={{ width: '70%', height: Math.max(8, (kcal / Math.max(...(data?.dayKcal ?? [1]), 1)) * 56), borderRadius: 3, backgroundColor: colors.textPrimary }} />
+                  <AppText variant="caption2" tone="tertiary">{data?.dayLabel[index] ?? ''}</AppText>
+                </View>
               ))}
             </View>
           </Glass>

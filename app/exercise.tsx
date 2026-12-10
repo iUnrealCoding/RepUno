@@ -12,8 +12,9 @@ import { e1rm } from '@/features/train/e1rm';
 import { useApp } from '@/features/state';
 import { formatNumber } from '@/features/units/convert';
 import { Glass } from '@/ui/glass';
+import { LineChart } from '@/ui/line-chart';
 import { MuscleMap } from '@/ui/muscle-map';
-import { HeroBanner } from '@/ui/hero';
+import { PhotoCard, photos } from '@/ui/photo';
 import { AppText } from '@/ui/text';
 import { space } from '@/ui/theme';
 
@@ -51,12 +52,15 @@ export default function ExerciseScreen() {
 
   return (
     <>
-      <Stack.Title large>{exerciseTitle(exerciseKey, custom, language)}</Stack.Title>
+      <Stack.Screen options={{ title: '', headerLargeTitle: false }} />
       <ScrollView
         contentInsetAdjustmentBehavior="automatic"
         contentContainerStyle={{ paddingHorizontal: space.md, paddingBottom: space.xxl, gap: space.lg }}
       >
-        <HeroBanner kicker={t('train')} title={exerciseTitle(exerciseKey, custom, language)} detail={t('bestE1rm')} />
+        <PhotoCard source={photos.pull} height={240}>
+          <AppText variant="kicker">{t('train')}</AppText>
+          <AppText variant="title1">{exerciseTitle(exerciseKey, custom, language)}</AppText>
+        </PhotoCard>
         <Glass style={{ alignItems: 'center' }}>
           <MuscleMap muscle="chest" />
           <ExerciseDemo url={demo} />
@@ -71,6 +75,11 @@ export default function ExerciseScreen() {
           </AppText>
           <AppText variant="title1">{best == null ? '—' : formatNumber(best, 1, language)}</AppText>
         </Glass>
+        {history.length > 1 ? (
+          <Glass>
+            <LineChart values={history.map((session) => Math.max(...session.sets.map((set) => e1rm(set.weightKg, set.reps, set.warmup) ?? 0)))} color="#FA114F" />
+          </Glass>
+        ) : null}
         {history.length === 0 ? (
           <AppText variant="body" tone="secondary">
             {t('noHistory')}
