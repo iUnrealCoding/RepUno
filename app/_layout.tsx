@@ -2,20 +2,28 @@ import { Stack } from 'expo-router/stack';
 import { GestureHandlerRootView } from 'react-native-gesture-handler';
 
 import { AppState } from '@/features/state';
-import { colors } from '@/ui/theme';
+import { ThemeProvider, useColors, useStackScreenOptions } from '@/ui/theme-context';
 
 export default function RootLayout() {
   return (
+    <GestureHandlerRootView style={{ flex: 1 }}>
+      <ThemeProvider>
+        <AppState>
+          <RootStack />
+        </AppState>
+      </ThemeProvider>
+    </GestureHandlerRootView>
+  );
+}
+
+function RootStack() {
+  const colors = useColors();
+  const screenOptions = useStackScreenOptions();
+  return (
     <GestureHandlerRootView style={{ flex: 1, backgroundColor: colors.canvas }}>
-      <AppState>
         <Stack
           screenOptions={{
-            headerLargeTitleEnabled: true,
-            headerShadowVisible: false,
-            headerStyle: { backgroundColor: colors.canvas },
-            headerLargeStyle: { backgroundColor: colors.canvas },
-            headerTintColor: colors.textPrimary,
-            contentStyle: { backgroundColor: colors.canvas },
+            ...screenOptions,
             headerBackButtonDisplayMode: 'minimal',
           }}
         >
@@ -32,7 +40,6 @@ export default function RootLayout() {
           <Stack.Screen name="about" />
           <Stack.Screen name="database" />
         </Stack>
-      </AppState>
     </GestureHandlerRootView>
   );
 }

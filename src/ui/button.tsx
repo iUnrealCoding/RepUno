@@ -2,7 +2,8 @@ import { View, type StyleProp, type ViewStyle } from 'react-native';
 
 import { PressableScale } from './pressable';
 import { AppText } from './text';
-import { colors, radius } from './theme';
+import { radius } from './theme';
+import { useColors } from './theme-context';
 
 export function Button({
   label,
@@ -15,6 +16,7 @@ export function Button({
   variant?: 'primary' | 'secondary';
   style?: StyleProp<ViewStyle>;
 }) {
+  const colors = useColors();
   const primary = variant === 'primary';
   return (
     <PressableScale onPress={onPress} haptic={primary ? 'light' : 'selection'} style={style}>

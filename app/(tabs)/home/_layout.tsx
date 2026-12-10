@@ -1,18 +1,8 @@
 import { Stack } from 'expo-router/stack';
 
-import { colors } from '@/ui/theme';
+import { useStackScreenOptions } from '@/ui/theme-context';
 
 export default function HomeLayout() {
-  return (
-    <Stack
-      screenOptions={{
-        headerLargeTitleEnabled: true,
-        headerShadowVisible: false,
-        headerStyle: { backgroundColor: colors.canvas },
-        headerLargeStyle: { backgroundColor: colors.canvas },
-        headerTintColor: colors.textPrimary,
-        contentStyle: { backgroundColor: colors.canvas },
-      }}
-    />
-  );
+  const screenOptions = useStackScreenOptions();
+  return <Stack screenOptions={screenOptions} />;
 }

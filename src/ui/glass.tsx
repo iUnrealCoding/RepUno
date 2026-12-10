@@ -2,7 +2,8 @@ import { BlurView } from 'expo-blur';
 import type { ReactNode } from 'react';
 import { StyleSheet, View, type StyleProp, type ViewStyle } from 'react-native';
 
-import { colors, space } from './theme';
+import { space } from './theme';
+import { useAppearance } from './theme-context';
 
 export function Glass({
   children,
@@ -15,14 +16,19 @@ export function Glass({
   padded?: boolean;
   highlighted?: boolean;
 }) {
+  const { colors, mode } = useAppearance();
+  const light = mode === 'light';
   return (
     <View
       style={[
         shell,
-        { borderColor: highlighted ? colors.accent : 'rgba(255,255,255,0.14)' },
+        {
+          backgroundColor: light ? 'rgba(0,0,0,0.04)' : 'rgba(255,255,255,0.045)',
+          borderColor: highlighted ? colors.accent : light ? 'rgba(0,0,0,0.1)' : 'rgba(255,255,255,0.14)',
+        },
       ]}
     >
-      <BlurView intensity={32} tint="dark" style={StyleSheet.absoluteFill} />
+      <BlurView intensity={32} tint={light ? 'light' : 'dark'} style={StyleSheet.absoluteFill} />
       <View style={[{ padding: padded ? space.md : 0, gap: space.sm }, style]}>{children}</View>
     </View>
   );

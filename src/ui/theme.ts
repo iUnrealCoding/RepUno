@@ -1,4 +1,20 @@
-export const colors = {
+export type Palette = {
+  canvas: string;
+  surface: string;
+  surfaceElevated: string;
+  move: string;
+  exercise: string;
+  stand: string;
+  accent: string;
+  accentPressed: string;
+  textPrimary: string;
+  textSecondary: string;
+  textTertiary: string;
+  separator: string;
+  onAccent: string;
+};
+
+export const colors: Palette = {
   canvas: '#000000',
   surface: '#1C1C1E',
   surfaceElevated: '#2C2C2E',
@@ -12,7 +28,23 @@ export const colors = {
   textTertiary: 'rgba(255,255,255,0.35)',
   separator: 'rgba(255,255,255,0.1)',
   onAccent: '#FFFFFF',
-} as const;
+};
+
+export const lightColors: Palette = {
+  canvas: '#FFFFFF',
+  surface: '#F2F2F7',
+  surfaceElevated: '#E5E5EA',
+  move: '#FA114F',
+  exercise: '#92E82A',
+  stand: '#1EE4E1',
+  accent: '#FF375F',
+  accentPressed: '#D80E45',
+  textPrimary: '#000000',
+  textSecondary: 'rgba(0,0,0,0.6)',
+  textTertiary: 'rgba(0,0,0,0.35)',
+  separator: 'rgba(0,0,0,0.12)',
+  onAccent: '#FFFFFF',
+};
 
 export const space = {
   xs: 4,

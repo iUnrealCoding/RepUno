@@ -2,14 +2,17 @@ import { Stack, router } from 'expo-router';
 import { ScrollView, View } from 'react-native';
 
 import { useApp } from '@/features/state';
+import { useAppearance, type Appearance } from '@/ui/theme-context';
 import { formatEnergy, formatNumber } from '@/features/units/convert';
 import { Glass } from '@/ui/glass';
 import { PressableScale } from '@/ui/pressable';
 import { AppText } from '@/ui/text';
-import { colors, radius, space } from '@/ui/theme';
+import { radius, space } from '@/ui/theme';
+import { useColors } from '@/ui/theme-context';
 
 export default function SettingsScreen() {
   const { t, profile, language, saveProfile, setLanguage, foodKind } = useApp();
+  const { preference, setAppearance } = useAppearance();
   if (!profile) return null;
   const energy = profile.unitEnergy;
   return (
@@ -50,6 +53,23 @@ export default function SettingsScreen() {
               ]}
               value={profile.unitEnergy}
               onChange={(unitEnergy) => void saveProfile({ ...profile, unitEnergy: unitEnergy as 'kcal' | 'kj' })}
+            />
+          </Glass>
+        </View>
+
+        <View style={{ gap: space.sm }}>
+          <AppText variant="footnote" tone="secondary">
+            {t('appearance')}
+          </AppText>
+          <Glass>
+            <Choice
+              options={[
+                { id: 'system', label: t('appearanceSystem') },
+                { id: 'dark', label: t('appearanceDark') },
+                { id: 'light', label: t('appearanceLight') },
+              ]}
+              value={preference}
+              onChange={(value) => setAppearance(value as Appearance)}
             />
           </Glass>
         </View>
@@ -117,6 +137,7 @@ function Choice({
   value: string;
   onChange: (id: string) => void;
 }) {
+  const colors = useColors();
   return (
     <View style={{ flexDirection: 'row', gap: 8, marginTop: space.sm }}>
       {options.map((option) => {

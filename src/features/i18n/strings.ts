@@ -298,6 +298,12 @@ const en = {
   privacyBody: 'UnoRep keeps the log on this iPhone. There is no account. Food databases can download when you are online. Training, body, and recovery data stay in the local database until you export them.',
   privacyPhotos: 'Progress photos are files on this iPhone. They are not uploaded.',
   privacyBackup: 'Export writes one JSON file you can save to Files. Import replaces the log only after you confirm.',
+  appearance: 'Appearance',
+  appearanceSystem: 'System',
+  appearanceDark: 'Dark',
+  appearanceLight: 'Light',
+  programs: 'Programs',
+  overloadHint: 'Try',
 } as const;
 
 export type CopyKey = keyof typeof en;
@@ -600,6 +606,12 @@ const de: Record<CopyKey, string> = {
   privacyBody: 'UnoRep speichert das Tagebuch auf diesem iPhone. Es gibt kein Konto. Lebensmitteldaten können laden, wenn du online bist. Training, Körper und Erholung bleiben in der lokalen Datenbank, bis du sie exportierst.',
   privacyPhotos: 'Fortschrittsfotos sind Dateien auf diesem iPhone. Sie werden nicht hochgeladen.',
   privacyBackup: 'Der Export schreibt eine JSON-Datei, die du in Dateien sichern kannst. Der Import ersetzt das Tagebuch erst nach deiner Bestätigung.',
+  appearance: 'Darstellung',
+  appearanceSystem: 'System',
+  appearanceDark: 'Dunkel',
+  appearanceLight: 'Hell',
+  programs: 'Programme',
+  overloadHint: 'Versuch',
 };
 
 export function translate(lang: Lang, key: CopyKey): string {

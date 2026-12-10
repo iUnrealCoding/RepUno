@@ -1,15 +1,16 @@
 import { NativeTabs } from 'expo-router/native-tabs';
 
 import { useApp } from '@/features/state';
-import { colors } from '@/ui/theme';
+import { useAppearance } from '@/ui/theme-context';
 
 export default function TabsLayout() {
   const { t } = useApp();
+  const { colors, mode } = useAppearance();
   return (
     <NativeTabs
       tintColor={colors.accent}
       backgroundColor={colors.canvas}
-      blurEffect="systemChromeMaterialDark"
+      blurEffect={mode === 'light' ? 'systemChromeMaterialLight' : 'systemChromeMaterialDark'}
       iconColor={{ default: colors.textSecondary, selected: colors.accent }}
       labelStyle={{
         default: { color: colors.textSecondary },
