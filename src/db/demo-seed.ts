@@ -60,8 +60,9 @@ export async function seedDemo(db: MemoryDatabase): Promise<void> {
   await db.runAsync('INSERT INTO workouts (id, name, started_at, finished_at, routine_id) VALUES (2, ?, ?, NULL, NULL)', 'Pull', Date.now() - 20 * 60000);
   await db.runAsync('INSERT INTO workout_exercises (workout_id, exercise_key, sort_order) VALUES (2, ?, 0)', 'pull-up');
   await db.runAsync('INSERT INTO workout_sets (workout_id, exercise_key, set_index, weight_kg, reps, rpe, warmup) VALUES (2, ?, 1, 0, 6, 8, 0)', 'pull-up');
-  for (let week = 7; week >= 0; week -= 1) {
-    await db.runAsync('INSERT INTO body_weight (date, kg, created_at) VALUES (?, ?, ?)', addDays(today, -week * 7), 65.4 - week * 0.2, Date.now());
+  for (let day = 48; day >= 0; day -= 1) {
+    const noise = ((day * 17) % 9) * 0.08 - 0.3;
+    await db.runAsync('INSERT INTO body_weight (date, kg, created_at) VALUES (?, ?, ?)', addDays(today, -day), Math.round((66.4 - day * 0.035 + noise) * 10) / 10, Date.now());
   }
   await db.runAsync('INSERT INTO routines (id, name, created_at) VALUES (1, ?, ?)', 'Upper A', Date.now());
   await db.runAsync('INSERT INTO water_logs (date, ml, created_at) VALUES (?, 750, ?)', today, Date.now());

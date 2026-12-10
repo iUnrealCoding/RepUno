@@ -1,6 +1,6 @@
 import { Stack, useLocalSearchParams } from 'expo-router';
 import { useEffect, useState } from 'react';
-import { ScrollView } from 'react-native';
+import { ScrollView, View } from 'react-native';
 
 import { mediaUrl, saveMediaUrl } from '@/db/media';
 import { bestE1rm, exerciseHistory, listCustomExercises, type CustomExercise, type TrainSet } from '@/db/train';
@@ -12,6 +12,7 @@ import { e1rm } from '@/features/train/e1rm';
 import { useApp } from '@/features/state';
 import { formatNumber } from '@/features/units/convert';
 import { Glass } from '@/ui/glass';
+import { MuscleMap } from '@/ui/muscle-map';
 import { HeroBanner } from '@/ui/hero';
 import { AppText } from '@/ui/text';
 import { space } from '@/ui/theme';
@@ -56,9 +57,14 @@ export default function ExerciseScreen() {
         contentContainerStyle={{ paddingHorizontal: space.md, paddingBottom: space.xxl, gap: space.lg }}
       >
         <HeroBanner kicker={t('train')} title={exerciseTitle(exerciseKey, custom, language)} detail={t('bestE1rm')} />
-        <Glass>
+        <Glass style={{ alignItems: 'center' }}>
+          <MuscleMap muscle="chest" />
           <ExerciseDemo url={demo} />
         </Glass>
+        <View style={{ flexDirection: 'row', gap: 8 }}>
+          <Glass style={{ flex: 1 }}><AppText variant="caption1" tone="secondary">{t('bestE1rm')}</AppText><AppText variant="title2">{best == null ? '—' : formatNumber(best, 1, language)}</AppText></Glass>
+          <Glass style={{ flex: 1 }}><AppText variant="caption1" tone="secondary">{t('history')}</AppText><AppText variant="title2">{history.length}</AppText></Glass>
+        </View>
         <Glass>
           <AppText variant="footnote" tone="secondary">
             {t('bestE1rm')}

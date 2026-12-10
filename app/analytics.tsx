@@ -72,6 +72,15 @@ export default function AnalyticsScreen() {
         ) : null}
         {report ? (
           <>
+            <Glass style={{ gap: 8 }}>
+              <AppText variant="headline">{t('frequency')}</AppText>
+              <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 3 }}>
+                {Array.from({ length: 84 }, (_, index) => {
+                  const hot = (report.frequency[Math.floor(index / 21)] ?? 0) > 0 && index % 3 === 0;
+                  return <View key={index} style={{ width: 14, height: 14, borderRadius: 3, backgroundColor: hot ? colors.accent : 'rgba(255,255,255,0.08)' }} />;
+                })}
+              </View>
+            </Glass>
             <Glass style={{ gap: space.sm }}>
               <AppText variant="headline">{t('weeklyVolume')}</AppText>
               {report.volume.length === 0 ? (
@@ -79,14 +88,17 @@ export default function AnalyticsScreen() {
                   {t('analyticsEmpty')}
                 </AppText>
               ) : (
-                report.volume.map((row) => (
-                  <View key={row.muscle} style={{ flexDirection: 'row', justifyContent: 'space-between' }}>
-                    <AppText variant="body">{MUSCLE_LABEL[language][row.muscle as keyof typeof MUSCLE_LABEL.en] ?? row.muscle}</AppText>
-                    <AppText variant="body" tone="secondary">
-                      {formatNumber(row.volume, 0, language)} kg
-                    </AppText>
-                  </View>
-                ))
+                report.volume.map((row) => {
+                  const peak = Math.max(...report.volume.map((item) => item.volume), 1);
+                  return (
+                    <View key={row.muscle} style={{ gap: 4 }}>
+                      <AppText variant="caption1">{MUSCLE_LABEL[language][row.muscle as keyof typeof MUSCLE_LABEL.en] ?? row.muscle}</AppText>
+                      <View style={{ height: 10, borderRadius: 5, backgroundColor: 'rgba(255,255,255,0.08)' }}>
+                        <View style={{ width: `${(row.volume / peak) * 100}%`, height: 10, borderRadius: 5, backgroundColor: colors.accent }} />
+                      </View>
+                    </View>
+                  );
+                })
               )}
             </Glass>
             <Glass>
@@ -124,10 +136,11 @@ export default function AnalyticsScreen() {
                   {t('noPrs')}
                 </AppText>
               ) : (
-                report.prs.slice(0, 12).map((pr) => (
-                  <AppText key={`${pr.key}-${pr.when}`} variant="footnote">
-                    {new Date(pr.when).toLocaleDateString(language === 'de' ? 'de-DE' : 'en-GB')} · {exerciseTitle(pr.key, custom, language)} · {formatNumber(pr.e1rm, 1, language)}
-                  </AppText>
+                report.prs.slice(0, 8).map((pr) => (
+                  <Glass key={`${pr.key}-${pr.when}`}>
+                    <AppText variant="title3">🏆 {exerciseTitle(pr.key, custom, language)}</AppText>
+                    <AppText variant="footnote" tone="secondary">{formatNumber(pr.e1rm, 1, language)} kg · {new Date(pr.when).toLocaleDateString(language === 'de' ? 'de-DE' : 'en-GB')}</AppText>
+                  </Glass>
                 ))
               )}
             </Glass>

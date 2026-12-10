@@ -1,6 +1,6 @@
 import { Stack } from 'expo-router';
 import { useState } from 'react';
-import { Platform, ScrollView, TextInput } from 'react-native';
+import { Platform, ScrollView, TextInput, View } from 'react-native';
 
 import { listEntries } from '@/db/user';
 import { listFinishedWorkouts } from '@/db/train';
@@ -10,8 +10,8 @@ import { todayISO } from '@/features/dates';
 import { useApp } from '@/features/state';
 import { parseCoachResult, type CoachResult } from '@/features/ai/structured';
 import { supabase } from '@/features/supabase/client';
-import { Button } from '@/ui/button';
 import { Glass } from '@/ui/glass';
+import { PressableScale } from '@/ui/pressable';
 import { AppText } from '@/ui/text';
 import { colors, space } from '@/ui/theme';
 
@@ -53,33 +53,48 @@ export default function CoachScreen() {
     setResult(parseCoachResult(data));
   }
 
+  const prompts = [t('coachPrompt'), t('makePlan'), t('insightProtein')];
   return (
     <>
       <Stack.Title large>{t('coach')}</Stack.Title>
-      <ScrollView contentInsetAdjustmentBehavior="automatic" keyboardShouldPersistTaps="handled" contentContainerStyle={{ paddingHorizontal: space.md, paddingBottom: space.xxl, gap: space.md }}>
-        <AppText variant="footnote" tone="secondary">{t('coachNote')}</AppText>
-        {!auth.session ? <AppText variant="body">{t('signInRequired')}</AppText> : null}
-        <TextInput value={message} onChangeText={setMessage} placeholder={t('coachPrompt')} placeholderTextColor={colors.textTertiary} style={field} />
-        <Button label={mode === 'chat' ? t('askCoach') : t('makePlan')} onPress={() => void send()} />
-        <Button label={mode === 'chat' ? t('makePlan') : t('askCoach')} variant="secondary" onPress={() => setMode(mode === 'chat' ? 'plan' : 'chat')} />
-        {busy ? <AppText variant="footnote">{t('loading')}</AppText> : null}
-        {error ? <AppText variant="footnote" tone="move">{error}</AppText> : null}
-        {result ? (
-          <Glass style={{ gap: space.sm }}>
-            <AppText variant="body">{result.reply}</AppText>
-            {result.includePlan ? (
-              <>
-                <AppText variant="headline">{result.planName}</AppText>
-                {result.days.map((day) => (
-                  <AppText key={day.name} variant="footnote" tone="secondary">
-                    {day.name}: {day.exerciseIds.join(', ')}
-                  </AppText>
-                ))}
-              </>
-            ) : null}
-          </Glass>
-        ) : null}
-      </ScrollView>
+      <View style={{ flex: 1 }}>
+        <ScrollView keyboardShouldPersistTaps="handled" contentContainerStyle={{ paddingHorizontal: space.md, paddingBottom: 120, gap: space.md }}>
+          {!auth.session && Platform.OS !== 'web' ? (
+            <Glass style={{ gap: 8 }}>
+              <AppText variant="title2">{t('coach')}</AppText>
+              <AppText variant="body" tone="secondary">{t('signInRequired')}</AppText>
+            </Glass>
+          ) : null}
+          <View style={{ flexDirection: 'row', gap: 8 }}>
+            <View style={{ width: 36, height: 36, borderRadius: 18, backgroundColor: colors.accent }} />
+            <Glass style={{ flex: 1 }}>
+              <AppText variant="body">{result?.reply ?? t('coachNote')}</AppText>
+            </Glass>
+          </View>
+          {busy ? <AppText variant="footnote" tone="secondary">{t('loading')}…</AppText> : null}
+          {result?.includePlan ? (
+            <Glass glow={colors.accent}>
+              <AppText variant="kicker" tone="accent">{t('makePlan')}</AppText>
+              <AppText variant="title3">{result.planName}</AppText>
+              {result.days.map((day) => (
+                <AppText key={day.name} variant="footnote" tone="secondary">{day.name}: {day.exerciseIds.join(', ')}</AppText>
+              ))}
+            </Glass>
+          ) : null}
+          {error ? <AppText variant="footnote" tone="move">{error}</AppText> : null}
+          <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: 8 }}>
+            {prompts.map((prompt) => (
+              <PressableScale key={prompt} haptic="selection" onPress={() => { setMessage(prompt); setMode(prompt === t('makePlan') ? 'plan' : 'chat'); }}>
+                <Glass><AppText variant="footnote">{prompt}</AppText></Glass>
+              </PressableScale>
+            ))}
+          </ScrollView>
+        </ScrollView>
+        <View style={{ position: 'absolute', left: 12, right: 12, bottom: 16, flexDirection: 'row', gap: 8, alignItems: 'center' }}>
+          <TextInput value={message} onChangeText={setMessage} placeholder={t('coachPrompt')} placeholderTextColor={colors.textTertiary} style={{ flex: 1, color: colors.textPrimary, minHeight: 48, borderRadius: 24, borderWidth: 1, borderColor: colors.separator, paddingHorizontal: 16 }} />
+          <PressableScale haptic="light" onPress={() => void send()}><AppText variant="title3" tone="accent">↑</AppText></PressableScale>
+        </View>
+      </View>
     </>
   );
 }

@@ -1,8 +1,6 @@
-import * as Haptics from 'expo-haptics';
 import { Stack, useFocusEffect } from 'expo-router';
 import { useCallback, useState } from 'react';
-import { ActivityIndicator, ScrollView } from 'react-native';
-import Animated, { FadeIn, useAnimatedStyle, useSharedValue, withSpring } from 'react-native-reanimated';
+import { ActivityIndicator, ScrollView, View } from 'react-native';
 
 import { unlockBadges, unlockedBadges } from '@/db/achievements';
 import { listPhotos, listWeights, listMeasurements } from '@/db/body';
@@ -31,20 +29,12 @@ export default function ScoreScreen() {
   const [celebrate, setCelebrate] = useState<string | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
-  const scale = useSharedValue(0.86);
-  const pop = useAnimatedStyle(() => ({ transform: [{ scale: scale.get() }] }));
-
   const load = useCallback(() => {
     setError(null);
     void loadScore(profile?.kcalTarget ?? 0)
       .then(async ({ score, stats, already }) => {
         const fresh = newlyEarned(stats, already);
-        if (fresh.length > 0) {
-          await unlockBadges(fresh.map((badge) => badge.id));
-          setCelebrate(language === 'de' ? fresh[0]?.nameDe ?? null : fresh[0]?.nameEn ?? null);
-          scale.set(withSpring(1, { damping: 12, stiffness: 140 }));
-          if (process.env.EXPO_OS === 'ios') void Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
-        }
+        if (fresh.length > 0) await unlockBadges(fresh.map((badge) => badge.id));
         setParts(score);
         setOwned([...(fresh.map((badge) => badge.id)), ...already]);
         setLoading(false);
@@ -53,7 +43,7 @@ export default function ScoreScreen() {
         setError(t('couldNotOpen'));
         setLoading(false);
       });
-  }, [language, profile?.kcalTarget, scale, t]);
+  }, [language, profile?.kcalTarget, t]);
 
   useFocusEffect(
     useCallback(() => {
@@ -82,34 +72,37 @@ export default function ScoreScreen() {
             </AppText>
           </Glass>
         ) : null}
-        <Glass style={{ gap: 8 }}>
-          {BADGES.map((badge) => {
+        {parts ? (
+          <Glass style={{ gap: 8 }}>
+            <AppText variant="kicker" tone="secondary">{t('scoreTitle')}</AppText>
+            <View style={{ height: 10, borderRadius: 5, backgroundColor: 'rgba(255,255,255,0.08)' }}>
+              <View style={{ width: `${parts.total}%`, height: 10, borderRadius: 5, backgroundColor: colors.accent }} />
+            </View>
+          </Glass>
+        ) : null}
+        <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 10 }}>
+          {BADGES.filter((badge, index, list) => list.findIndex((item) => item.nameEn === badge.nameEn) === index).map((badge) => {
             const on = owned.includes(badge.id);
+            const name = language === 'de' ? badge.nameDe : badge.nameEn;
             return (
-              <AppText key={badge.id} variant="body" tone={on ? 'primary' : 'tertiary'}>
-                {on ? '● ' : '○ '}
-                {language === 'de' ? badge.nameDe : badge.nameEn}
-              </AppText>
+              <PressableScale key={`${badge.id}-${name}`} haptic="selection" onPress={() => setCelebrate(name)} style={{ width: '30%' }}>
+                <Glass style={{ alignItems: 'center', gap: 6, opacity: on ? 1 : 0.4, borderColor: on ? colors.accent : undefined }}>
+                  <AppText variant="title2">{on ? '🏅' : '○'}</AppText>
+                  <AppText variant="caption2" style={{ textAlign: 'center' }}>{name}</AppText>
+                </Glass>
+              </PressableScale>
             );
           })}
-        </Glass>
+        </View>
       </ScrollView>
       {celebrate ? (
-        <Animated.View entering={FadeIn.duration(200)} style={overlay}>
-          <Animated.View style={pop}>
-            <Glass style={{ alignItems: 'center', gap: space.sm }}>
-              <AppText variant="footnote" tone="secondary">
-                {t('badgeUnlocked')}
-              </AppText>
-              <AppText variant="title1">{celebrate}</AppText>
-              <PressableScale haptic="light" onPress={() => setCelebrate(null)}>
-                <AppText variant="body" tone="accent">
-                  {t('close')}
-                </AppText>
-              </PressableScale>
-            </Glass>
-          </Animated.View>
-        </Animated.View>
+        <PressableScale haptic="none" onPress={() => setCelebrate(null)} style={overlay}>
+          <Glass style={{ alignItems: 'center', gap: space.sm }}>
+            <AppText variant="title1">🏅</AppText>
+            <AppText variant="title2">{celebrate}</AppText>
+            <AppText variant="footnote" tone="secondary">{t('badgeUnlocked')}</AppText>
+          </Glass>
+        </PressableScale>
       ) : null}
     </>
   );

@@ -13,6 +13,7 @@ import { todayISO } from '@/features/dates';
 import { Button } from '@/ui/button';
 import { Glass } from '@/ui/glass';
 import { MeshBackdrop } from '@/ui/hero';
+import { GlowRing } from '@/ui/glow-ring';
 import { MacroSplit } from '@/ui/macro-split';
 import { PressableScale } from '@/ui/pressable';
 import { AppText } from '@/ui/text';
@@ -220,7 +221,10 @@ export default function AmountScreen() {
         ) : null}
 
         {preview ? (
-          <Glass style={{ gap: space.md }}>
+          <Glass style={{ gap: space.md, alignItems: 'center' }}>
+            <GlowRing progress={Math.min(1, (preview.kcal ?? 0) / 600)} color={rings.calories} size={120} stroke={12} label={t('calories')}>
+              <AppText variant="title3">{formatNumber(preview.kcal ?? 0, 0, language)}</AppText>
+            </GlowRing>
             <MacroSplit protein={preview.protein_g ?? 0} carbs={preview.carbs_g ?? 0} fat={preview.fat_g ?? 0} height={10} />
             <View style={{ flexDirection: 'row', justifyContent: 'space-between' }}>
               <MacroFigure label={t('protein')} value={formatNumber(preview.protein_g ?? 0, 1, language)} color={rings.protein} />

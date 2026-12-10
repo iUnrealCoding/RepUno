@@ -22,7 +22,8 @@ import { clearRestNotification, scheduleRestEnd } from '@/features/train/rest';
 import { useApp } from '@/features/state';
 import { parseDecimal } from '@/features/units/convert';
 import { volumeKg } from '@/features/train/e1rm';
-import { Button } from '@/ui/button';
+import { LinearGradient } from 'expo-linear-gradient';
+
 import { Glass } from '@/ui/glass';
 import { GlowRing } from '@/ui/glow-ring';
 import { SwipeRow } from '@/ui/system';
@@ -185,9 +186,12 @@ export default function WorkoutScreen() {
                   </View>
                 </SwipeRow>
               ))}
-              <View style={{ flexDirection: 'row', gap: 8 }}>
-                <Stepper label={t('kgLabel')} value={form.weight} step={2.5} onChange={(weight) => setDraft((value) => ({ ...value, [key]: { ...form, weight } }))} />
-                <Stepper label={t('reps')} value={form.reps} step={1} onChange={(reps) => setDraft((value) => ({ ...value, [key]: { ...form, reps } }))} />
+              <View style={{ flexDirection: 'row', alignItems: 'center', minHeight: 48 }}>
+                <AppText variant="body" style={{ flex: 1 }}>{logged.length + 1}</AppText>
+                <AppText variant="caption1" tone="tertiary" style={{ flex: 1 }}>—</AppText>
+                <TextInput value={form.weight} onChangeText={(weight) => setDraft((value) => ({ ...value, [key]: { ...form, weight } }))} keyboardType="decimal-pad" placeholder="kg" placeholderTextColor={colors.textTertiary} style={{ flex: 1, color: colors.textPrimary, fontSize: 20, fontWeight: '700' }} />
+                <TextInput value={form.reps} onChangeText={(reps) => setDraft((value) => ({ ...value, [key]: { ...form, reps } }))} keyboardType="number-pad" placeholder="reps" placeholderTextColor={colors.textTertiary} style={{ flex: 1, color: colors.textPrimary, fontSize: 20, fontWeight: '700' }} />
+                <PressableScale haptic="medium" onPress={() => void commit(key)} style={{ flex: 1 }}><AppText variant="title3" tone="accent">✓</AppText></PressableScale>
               </View>
               <PressableScale
                 haptic="selection"
@@ -205,7 +209,11 @@ export default function WorkoutScreen() {
             </Glass>
           );
         })}
-        <Button label={t('addExercise')} onPress={() => router.push({ pathname: '/library', params: { workoutId: String(workoutId) } })} />
+        <PressableScale haptic="light" onPress={() => router.push({ pathname: '/library', params: { workoutId: String(workoutId) } })}>
+          <View style={{ minHeight: 56, borderRadius: 16, borderWidth: 1, borderStyle: 'dashed', borderColor: colors.separator, alignItems: 'center', justifyContent: 'center' }}>
+            <AppText variant="headline" tone="accent">{t('addExercise')}</AppText>
+          </View>
+        </PressableScale>
         <TextInput
           value={routineName}
           onChangeText={setRoutineName}
@@ -224,15 +232,16 @@ export default function WorkoutScreen() {
             {t('saveRoutine')}
           </AppText>
         </PressableScale>
-        <Button
-          label={t('finishWorkout')}
-          onPress={() => {
-            void finishWorkout(workoutId).then(() => {
-              void clearRestNotification();
-              router.replace({ pathname: '/workout-detail', params: { id: String(workoutId) } });
-            });
-          }}
-        />
+        <PressableScale haptic="medium" onPress={() => {
+          void finishWorkout(workoutId).then(() => {
+            void clearRestNotification();
+            router.replace({ pathname: '/workout-detail', params: { id: String(workoutId) } });
+          });
+        }}>
+          <LinearGradient colors={['#FA114F', '#FF375F']} style={{ minHeight: 54, borderRadius: 16, alignItems: 'center', justifyContent: 'center' }}>
+            <AppText variant="headline" tone="onAccent">{t('finishWorkout')}</AppText>
+          </LinearGradient>
+        </PressableScale>
       </ScrollView>
       {remain > 0 ? (
         <View style={restBar}>
@@ -247,20 +256,6 @@ export default function WorkoutScreen() {
         </View>
       ) : null}
     </>
-  );
-}
-
-function Stepper({ label, value, step, onChange }: { label: string; value: string; step: number; onChange: (next: string) => void }) {
-  const current = Number(value) || 0;
-  return (
-    <View style={{ flex: 1, gap: 4 }}>
-      <AppText variant="caption2" tone="tertiary">{label}</AppText>
-      <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', minHeight: 52, borderRadius: 16, borderWidth: 1, borderColor: colors.separator, paddingHorizontal: 8 }}>
-        <PressableScale haptic="selection" onPress={() => onChange(String(Math.max(0, current - step)))}><AppText variant="title3">−</AppText></PressableScale>
-        <TextInput value={value} onChangeText={onChange} keyboardType="decimal-pad" placeholder="0" placeholderTextColor={colors.textTertiary} style={{ color: colors.textPrimary, fontSize: 22, fontWeight: '700', minWidth: 48, textAlign: 'center' }} />
-        <PressableScale haptic="selection" onPress={() => onChange(String(current + step))}><AppText variant="title3">+</AppText></PressableScale>
-      </View>
-    </View>
   );
 }
 

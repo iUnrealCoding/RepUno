@@ -1,13 +1,12 @@
 import { Stack, useFocusEffect } from 'expo-router';
 import { useCallback, useState } from 'react';
-import { Platform, ScrollView, TextInput } from 'react-native';
+import { Platform, ScrollView, TextInput, View } from 'react-native';
 
 import { useAuth } from '@/features/auth/session';
 import { useApp } from '@/features/state';
 import { supabase } from '@/features/supabase/client';
 import { Button } from '@/ui/button';
 import { Glass } from '@/ui/glass';
-import { PressableScale } from '@/ui/pressable';
 import { AppText } from '@/ui/text';
 import { colors, space } from '@/ui/theme';
 
@@ -18,7 +17,7 @@ export default function CommunityScreen() {
   const auth = useAuth();
   const [posts, setPosts] = useState<Post[]>(Platform.OS === 'web' ? [{ id: '1', body: 'Bench 42.5 for 8. Smooth.', author_id: 'ada' }, { id: '2', body: 'Easy run, 5k, legs still from squats.', author_id: 'kai' }] : []);
   const [body, setBody] = useState('');
-  const [board, setBoard] = useState<{ username: string; workouts: number }[]>([]);
+  const [board, setBoard] = useState<{ username: string; workouts: number }[]>(Platform.OS === 'web' ? [{ username: 'Ada', workouts: 18 }, { username: 'Kai', workouts: 14 }, { username: 'Noor', workouts: 11 }] : []);
   const [error, setError] = useState<string | null>(null);
 
   async function load() {
@@ -59,18 +58,29 @@ export default function CommunityScreen() {
         {posts.length === 0 ? <AppText variant="body" tone="secondary">{t('noPosts')}</AppText> : null}
         {posts.map((post) => (
           <Glass key={post.id} style={{ gap: 8 }}>
+            <View style={{ flexDirection: 'row', gap: 10, alignItems: 'center' }}>
+              <View style={{ width: 40, height: 40, borderRadius: 20, backgroundColor: colors.accent, alignItems: 'center', justifyContent: 'center' }}>
+                <AppText variant="headline" tone="onAccent">{post.author_id.slice(0, 1).toUpperCase()}</AppText>
+              </View>
+              <View style={{ flex: 1 }}>
+                <AppText variant="headline">{post.author_id}</AppText>
+                <AppText variant="caption1" tone="tertiary">{t('today')}</AppText>
+              </View>
+            </View>
             <AppText variant="body">{post.body}</AppText>
-            {auth.session ? (
-              <PressableScale haptic="light" onPress={() => void supabase().from('likes').insert({ post_id: post.id, user_id: auth.session?.user.id })}>
-                <AppText variant="footnote" tone="accent">{t('like')}</AppText>
-              </PressableScale>
-            ) : null}
+            <View style={{ flexDirection: 'row', gap: 16 }}>
+              <AppText variant="footnote" tone="accent">♥ {t('like')}</AppText>
+              <AppText variant="footnote" tone="secondary">💬</AppText>
+            </View>
           </Glass>
         ))}
-        <Glass>
+        <Glass style={{ gap: 8 }}>
           <AppText variant="headline">{t('leaderboard')}</AppText>
-          {board.map((row) => (
-            <AppText key={row.username} variant="body">{row.username} · {row.workouts}</AppText>
+          {board.map((row, index) => (
+            <View key={row.username} style={{ flexDirection: 'row', justifyContent: 'space-between' }}>
+              <AppText variant="body">{index === 0 ? '🥇' : index === 1 ? '🥈' : index === 2 ? '🥉' : `${index + 1}.`} {row.username}</AppText>
+              <AppText variant="body" tone="secondary">{row.workouts}</AppText>
+            </View>
           ))}
         </Glass>
       </ScrollView>

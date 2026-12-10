@@ -1,4 +1,4 @@
-import { Stack } from 'expo-router';
+import { Stack, router } from 'expo-router';
 import { useState } from 'react';
 import { Alert, ScrollView, TextInput } from 'react-native';
 
@@ -85,6 +85,7 @@ export default function AccountScreen() {
             />
             <Button label={t('forgotPassword')} variant="secondary" onPress={() => void auth.resetPassword(email).then((error) => setMessage(error ?? t('resetSent')))} />
             <Button label={mode === 'email' ? t('useUsername') : t('useEmail')} variant="secondary" onPress={() => setMode(mode === 'email' ? 'username' : 'email')} />
+            <Button label={t('guest')} variant="plain" onPress={() => router.back()} />
           </>
         )}
         {message ? <AppText variant="footnote" tone="secondary">{message}</AppText> : null}

@@ -47,10 +47,16 @@ export default function AcademyScreen() {
         {shown.map((article) => (
           <PressableScale key={article.id} haptic="selection" onPress={() => router.push({ pathname: '/article', params: { id: article.id } })}>
             <Glass>
-              <AppText variant="caption1" tone="secondary">
-                {article.category === 'training' ? t('training') : article.category === 'nutrition' ? t('nutritionCat') : t('recoveryCat')}
-              </AppText>
-              <AppText variant="headline">{language === 'de' ? article.titleDe : article.titleEn}</AppText>
+              <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
+                <AppText variant="title3">{article.category === 'training' ? '🏋️' : article.category === 'nutrition' ? '🥗' : '🌙'}</AppText>
+                <View style={{ flex: 1 }}>
+                  <AppText variant="caption1" tone="secondary">
+                    {article.category === 'training' ? t('training') : article.category === 'nutrition' ? t('nutritionCat') : t('recoveryCat')}
+                  </AppText>
+                  <AppText variant="headline">{language === 'de' ? article.titleDe : article.titleEn}</AppText>
+                </View>
+                <AppText variant="title3" tone="tertiary">›</AppText>
+              </View>
             </Glass>
           </PressableScale>
         ))}

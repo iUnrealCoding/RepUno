@@ -225,13 +225,12 @@ function Choice({
 }) {
   return (
     <PressableScale haptic="selection" onPress={onPress}>
-      <Glass highlighted={selected}>
-        <AppText variant="title3">{label}</AppText>
-        {hint ? (
-          <AppText variant="footnote" tone="secondary">
-            {hint}
-          </AppText>
-        ) : null}
+      <Glass highlighted={selected} style={{ minHeight: 76, flexDirection: 'row', alignItems: 'center', gap: 12 }}>
+        <View style={{ width: 40, height: 40, borderRadius: 20, backgroundColor: selected ? colors.accent : colors.separator }} />
+        <View style={{ flex: 1 }}>
+          <AppText variant="title3">{label}</AppText>
+          {hint ? <AppText variant="footnote" tone="secondary">{hint}</AppText> : null}
+        </View>
       </Glass>
     </PressableScale>
   );
