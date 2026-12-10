@@ -1,6 +1,6 @@
 import { useEffect } from 'react';
 import { View } from 'react-native';
-import Animated, { useAnimatedStyle, useSharedValue, withRepeat, withSpring, withTiming } from 'react-native-reanimated';
+import Animated, { useAnimatedStyle, useSharedValue, withSpring, withTiming } from 'react-native-reanimated';
 import Svg, { Circle, Path } from 'react-native-svg';
 
 import { PressableScale } from './pressable';
@@ -79,17 +79,17 @@ function Piece({ index, color }: { index: number; color: string }) {
 }
 
 export function LaunchMark() {
-  const scale = useSharedValue(0.82);
+  const scale = useSharedValue(0.92);
   useEffect(() => {
-    scale.set(withRepeat(withSpring(1, { damping: 10, stiffness: 90 }), 1, true));
+    scale.set(withSpring(1, { damping: 12, stiffness: 120 }));
   }, [scale]);
   const style = useAnimatedStyle(() => ({ transform: [{ scale: scale.get() }] }));
   return (
     <View style={{ flex: 1, backgroundColor: '#000000', alignItems: 'center', justifyContent: 'center', gap: space.md }}>
       <Animated.View style={style}>
-        <LogoMark size={96} />
+        <LogoMark size={72} />
       </Animated.View>
-      <AppText variant="title1">UnoRep</AppText>
+      <AppText variant="hero">UnoRep</AppText>
     </View>
   );
 }

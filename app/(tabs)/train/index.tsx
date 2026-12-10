@@ -1,125 +1,96 @@
-import { router, useFocusEffect } from 'expo-router';
-import { useCallback, useState } from 'react';
+import { router } from 'expo-router';
+import { useState, type ReactNode } from 'react';
 import { ScrollView, View } from 'react-native';
+import { ChevronRight, Dumbbell, RotateCcw } from 'lucide-react-native';
 
-import { activeWorkout, listFinishedWorkouts, listRoutines, startWorkout, type Routine } from '@/db/train';
+import { startWorkout } from '@/db/train';
 import { useApp } from '@/features/state';
 import { Button } from '@/ui/button';
 import { Glass } from '@/ui/glass';
-import { DisplayHeader, MeshBackdrop } from '@/ui/hero';
-import { MuscleMap } from '@/ui/muscle-map';
+import { PhotoCard, photos } from '@/ui/photo';
 import { PressableScale } from '@/ui/pressable';
-import { EmptyState } from '@/ui/system';
 import { AppText } from '@/ui/text';
 import { space, tabClearance } from '@/ui/theme';
 
+const PROGRAMS = [
+  { key: 'push', title: 'Push', minutes: '45 min', image: photos.push },
+  { key: 'pull', title: 'Pull', minutes: '58 min', image: photos.pull },
+  { key: 'legs', title: 'Legs', minutes: '50 min', image: photos.legs },
+  { key: 'upper', title: 'Upper', minutes: '48 min', image: photos.upper },
+] as const;
+
 export default function TrainScreen() {
   const { t } = useApp();
-  const [activeId, setActiveId] = useState<number | null>(null);
-  const [routines, setRoutines] = useState<Routine[]>([]);
-  const [lastVolume, setLastVolume] = useState(0);
+  const [tab, setTab] = useState<'programs' | 'exercises' | 'history'>('programs');
 
-  useFocusEffect(
-    useCallback(() => {
-      let cancelled = false;
-      void Promise.all([activeWorkout(), listRoutines(), listFinishedWorkouts()]).then(([workout, rows, finished]) => {
-        if (cancelled) return;
-        setActiveId(workout?.id ?? null);
-        setRoutines(rows);
-        setLastVolume(finished[0]?.volume ?? 0);
-      });
-      return () => {
-        cancelled = true;
-      };
-    }, []),
-  );
-
-  function openWorkout(id: number) {
-    router.push({ pathname: '/workout', params: { id: String(id) } });
+  function begin() {
+    void startWorkout(null).then((id) => router.push({ pathname: '/workout', params: { id: String(id) } }));
   }
 
   return (
-    <>
-      <ScrollView
-        contentInsetAdjustmentBehavior="automatic"
-        contentContainerStyle={{ paddingHorizontal: space.md, paddingBottom: tabClearance, gap: space.md }}
-      >
-        <DisplayHeader title={t('train')} date={t('programs')} />
-        <MeshBackdrop>
-          <View style={{ flexDirection: 'row', alignItems: 'center', gap: space.md }}>
-          <MuscleMap mini />
-          <View style={{ flex: 1, gap: space.sm }}>
-            <AppText variant="kicker" style={{ color: 'rgba(255,255,255,0.72)' }}>{t('train')}</AppText>
-            <AppText variant="title2" style={{ color: '#FFFFFF' }}>{t('programs')}</AppText>
-            <Button
-              label={activeId ? t('resumeWorkout') : t('startEmpty')}
-              onPress={() => {
-                void startWorkout(null).then(openWorkout);
-              }}
-            />
-          </View>
-          </View>
-        </MeshBackdrop>
-        <PressableScale haptic="light" onPress={() => router.push('/programs')}>
-          <MeshBackdrop>
-            <AppText variant="kicker" style={{ color: 'rgba(255,255,255,0.72)' }}>45 min · {t('pushDay')}</AppText>
-            <AppText variant="title1" style={{ color: '#FFFFFF' }}>{t('programs')}</AppText>
-            <AppText variant="footnote" style={{ color: 'rgba(255,255,255,0.8)' }}>{t('benchRow')}</AppText>
-          </MeshBackdrop>
-        </PressableScale>
-        <View style={{ flexDirection: 'row', gap: 8 }}>
-          <PressableScale haptic="selection" onPress={() => router.push('/library')} style={{ flex: 1 }}>
-            <Glass><AppText variant="headline">{t('library')}</AppText><AppText variant="footnote" tone="secondary">120</AppText></Glass>
+    <ScrollView contentInsetAdjustmentBehavior="automatic" contentContainerStyle={{ paddingHorizontal: space.lg, paddingTop: space.xl, paddingBottom: tabClearance, gap: space.md }}>
+      <AppText variant="largeTitle">{t('train')}</AppText>
+      <View style={{ flexDirection: 'row', borderRadius: 16, borderWidth: 1, borderColor: 'rgba(255,255,255,0.08)', padding: 4 }}>
+        {(['programs', 'exercises', 'history'] as const).map((item) => (
+          <PressableScale key={item} haptic="selection" onPress={() => setTab(item)} style={{ flex: 1 }}>
+            <View style={{ minHeight: 36, borderRadius: 12, alignItems: 'center', justifyContent: 'center', backgroundColor: tab === item ? '#1C1C1E' : 'transparent' }}>
+              <AppText variant="footnote" tone={tab === item ? 'primary' : 'secondary'}>{item === 'programs' ? 'Programs' : item === 'exercises' ? 'Exercises' : 'History'}</AppText>
+            </View>
           </PressableScale>
-          <PressableScale haptic="selection" onPress={() => router.push('/workout-history')} style={{ flex: 1 }}>
-            <Glass><AppText variant="headline">{t('history')}</AppText><AppText variant="footnote" tone="secondary">{Math.round(lastVolume)} {t('kgLabel')}</AppText></Glass>
-          </PressableScale>
-        </View>
-        <Glass style={{ gap: 6 }}>
-          <AppText variant="kicker" tone="secondary">{t('dashWeek')}</AppText>
-          <View style={{ flexDirection: 'row', alignItems: 'flex-end', gap: 6, height: 48 }}>
-            {[12, 28, 18, 40, 22, 8, 30].map((value, index) => (
-              <View key={index} style={{ flex: 1, height: value, borderRadius: 4, backgroundColor: '#FA114F' }} />
+        ))}
+      </View>
+      {tab === 'programs' ? (
+        <>
+          <PhotoCard source={photos.train} height={240}>
+            <AppText variant="kicker">Up next</AppText>
+            <AppText variant="kicker">Week 3 · Day 2</AppText>
+            <AppText variant="title1">Pull Hypertrophy</AppText>
+            <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' }}>
+              <AppText variant="footnote" style={{ flex: 1 }}>7 exercises · 58 min · Intermediate</AppText>
+              <Button label="Start" onPress={begin} />
+            </View>
+          </PhotoCard>
+          <AppText variant="title2">Programs</AppText>
+          <ScrollView horizontal showsHorizontalScrollIndicator={false} snapToInterval={220} decelerationRate="fast" contentContainerStyle={{ gap: 12 }}>
+            {PROGRAMS.map((program) => (
+              <PressableScale key={program.key} haptic="selection" onPress={() => router.push('/programs')} style={{ width: 200 }}>
+                <PhotoCard source={program.image} height={240} radius={24}>
+                  <AppText variant="kicker">{program.title}</AppText>
+                  <AppText variant="footnote">{program.minutes}</AppText>
+                </PhotoCard>
+              </PressableScale>
             ))}
-          </View>
-        </Glass>
-        <View style={{ gap: space.sm }}>
-          <AppText variant="footnote" tone="secondary">
-            {t('routines')}
-          </AppText>
-          <Glass>
-            {routines.length === 0 ? <EmptyState title={t('routines')} body={t('dashNoWorkout')} /> : null}
-            {routines.map((routine) => (
-              <View key={routine.id} style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
-                <PressableScale
-                  feedback="row"
-                  haptic="selection"
-                  style={{ flex: 1 }}
-                  onPress={() => router.push({ pathname: '/routine', params: { id: String(routine.id) } })}
-                >
-                  <AppText variant="body">{routine.name}</AppText>
-                </PressableScale>
-                <PressableScale
-                  haptic="light"
-                  onPress={() => {
-                    void startWorkout(routine.id).then(openWorkout);
-                  }}
-                >
-                  <AppText variant="body" tone="accent">
-                    {t('startRoutine')}
-                  </AppText>
-                </PressableScale>
-              </View>
-            ))}
-            <PressableScale haptic="selection" onPress={() => router.push('/routine')}>
-              <AppText variant="body" tone="accent">
-                {t('saveRoutine')}
-              </AppText>
-            </PressableScale>
+          </ScrollView>
+          <AppText variant="title2">Quick start</AppText>
+          <Glass padded={false}>
+            <Row icon={<Dumbbell color="#fff" size={18} strokeWidth={1.75} />} label="Empty workout" onPress={begin} />
+            <View style={{ height: 1, marginLeft: 52, backgroundColor: 'rgba(255,255,255,0.08)' }} />
+            <Row icon={<RotateCcw color="#fff" size={18} strokeWidth={1.75} />} label="Repeat last" onPress={() => router.push('/workout-history')} />
           </Glass>
-        </View>
-      </ScrollView>
-    </>
+        </>
+      ) : null}
+      {tab === 'exercises' ? (
+        <PressableScale haptic="selection" onPress={() => router.push('/library')}>
+          <Glass><AppText variant="title2">Open the library</AppText><AppText variant="footnote" tone="secondary">Search every exercise.</AppText></Glass>
+        </PressableScale>
+      ) : null}
+      {tab === 'history' ? (
+        <PressableScale haptic="selection" onPress={() => router.push('/workout-history')}>
+          <Glass><AppText variant="title2">Session history</AppText><AppText variant="footnote" tone="secondary">Volume, sets and duration.</AppText></Glass>
+        </PressableScale>
+      ) : null}
+    </ScrollView>
   );
 }
 
+function Row({ icon, label, onPress }: { icon: ReactNode; label: string; onPress: () => void }) {
+  return (
+    <PressableScale haptic="selection" onPress={onPress} feedback="row">
+      <View style={{ minHeight: 56, paddingHorizontal: 16, flexDirection: 'row', alignItems: 'center', gap: 12 }}>
+        <View style={{ width: 32, height: 32, borderRadius: 10, backgroundColor: '#1C1C1E', alignItems: 'center', justifyContent: 'center' }}>{icon}</View>
+        <AppText variant="body" style={{ flex: 1 }}>{label}</AppText>
+        <ChevronRight color="rgba(255,255,255,0.64)" size={18} strokeWidth={1.75} />
+      </View>
+    </PressableScale>
+  );
+}

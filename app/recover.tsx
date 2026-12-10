@@ -9,7 +9,6 @@ import { useApp } from '@/features/state';
 import { Button } from '@/ui/button';
 import { Glass } from '@/ui/glass';
 import { GlowRing } from '@/ui/glow-ring';
-import { HeroBanner } from '@/ui/hero';
 import { MuscleMap } from '@/ui/muscle-map';
 import { PressableScale } from '@/ui/pressable';
 import { Sheet, Sparkline } from '@/ui/system';
@@ -68,13 +67,13 @@ export default function RecoverScreen() {
 
   return (
     <>
-      <Stack.Title large>{t('recover')}</Stack.Title>
+      <Stack.Screen options={{ headerShown: false }} />
       <ScrollView
         contentInsetAdjustmentBehavior="automatic"
         keyboardShouldPersistTaps="handled"
         contentContainerStyle={{ paddingHorizontal: space.md, paddingBottom: space.xxl, gap: space.lg }}
       >
-        <HeroBanner kicker={t('recover')} title={t('dashReadiness')} detail={t('recoverLead')} />
+        <AppText variant="largeTitle">Recover</AppText>
         {loading ? <ActivityIndicator color={colors.textSecondary} /> : null}
         {error ? (
           <Glass>

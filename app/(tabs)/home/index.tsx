@@ -1,24 +1,22 @@
 import { router, useFocusEffect } from 'expo-router';
 import { useCallback, useState } from 'react';
 import { RefreshControl, ScrollView, View } from 'react-native';
-import Animated, { FadeIn } from 'react-native-reanimated';
+import Animated, { FadeInDown } from 'react-native-reanimated';
+import Svg, { Circle } from 'react-native-svg';
 
 import { getCheckIn } from '@/db/checkin';
 import { activeWorkout, listFinishedWorkouts, listRoutines, type Routine } from '@/db/train';
 import { listEntries, listMeals } from '@/db/user';
+import { useAuth } from '@/features/auth/session';
 import { addDays, formatDay, todayISO } from '@/features/dates';
 import { currentStreak, daysBetween } from '@/features/home/summary';
 import { readinessScore } from '@/features/recover/score';
 import { useApp } from '@/features/state';
-import { formatEnergy } from '@/features/units/convert';
+import { Button } from '@/ui/button';
 import { Glass } from '@/ui/glass';
-import { ActivityRings, GlowRing } from '@/ui/glow-ring';
-import { DisplayHeader, MeshBackdrop } from '@/ui/hero';
-import { MealGlyph } from '@/ui/glyphs';
-import { PressableScale } from '@/ui/pressable';
-import { EmptyState, Skeleton } from '@/ui/system';
+import { PhotoCard, photos } from '@/ui/photo';
 import { AppText } from '@/ui/text';
-import { rings, space, tabClearance } from '@/ui/theme';
+import { colors, space, tabClearance } from '@/ui/theme';
 
 type Dash = {
   kcal: number;
@@ -39,6 +37,7 @@ type Dash = {
 
 export default function HomeScreen() {
   const { t, language, profile } = useApp();
+  const auth = useAuth();
   const [data, setData] = useState<Dash | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [loading, setLoading] = useState(true);
@@ -63,141 +62,81 @@ export default function HomeScreen() {
     }, [load]),
   );
 
-  const target = profile?.kcalTarget ?? 0;
-  const remaining = target - (data?.kcal ?? 0);
+  const target = profile?.kcalTarget ?? 2100;
+  const proteinTarget = profile?.proteinG ?? 140;
+  const carbTarget = profile?.carbsG ?? 200;
+  const name = (auth.email ?? 'Athlete').split('@')[0] ?? 'Athlete';
 
   return (
     <>
       <ScrollView
         contentInsetAdjustmentBehavior="automatic"
-        refreshControl={<RefreshControl refreshing={loading && data != null} onRefresh={load} tintColor={rings.calories} />}
-        contentContainerStyle={{ paddingHorizontal: space.md, paddingBottom: tabClearance, gap: 12 }}
+        refreshControl={<RefreshControl refreshing={loading && data != null} onRefresh={load} tintColor="#FFFFFF" />}
+        contentContainerStyle={{ paddingHorizontal: space.lg, paddingTop: space.xl, paddingBottom: tabClearance, gap: space.sm }}
       >
-        <DisplayHeader title={t('home')} date={formatDay(todayISO(), language)} />
-        {loading && !data ? <Skeleton height={280} /> : null}
-        {error ? <EmptyState title={t('couldNotOpen')} body={error} action={t('retry')} onAction={load} /> : null}
-        {data ? (
-          <Animated.View entering={FadeIn.duration(280)} style={{ gap: space.lg }}>
-            <MeshBackdrop>
-              <AppText variant="kicker" style={{ color: 'rgba(255,255,255,0.72)' }}>{t('today')}</AppText>
-              <View style={{ alignItems: 'center' }}>
-                <ActivityRings
-                  size={168}
-                  tracks={[
-                    { progress: target > 0 ? data.kcal / target : 0, color: rings.calories, label: t('calories') },
-                    { progress: (profile?.proteinG ?? 0) > 0 ? data.protein / (profile?.proteinG ?? 1) : 0, color: rings.protein, label: t('protein') },
-                    { progress: (profile?.carbsG ?? 0) > 0 ? data.carbs / (profile?.carbsG ?? 1) : 0, color: rings.carbs, label: t('carbs') },
-                  ]}
-                >
-                  <AppText variant="metric" style={{ color: '#FFFFFF', fontSize: 42, lineHeight: 46 }}>{formatEnergy(Math.abs(remaining), profile?.unitEnergy ?? 'kcal', language)}</AppText>
-                  <AppText variant="caption1" style={{ color: 'rgba(255,255,255,0.8)' }}>{remaining < 0 ? t('over') : t('kcalLeft')}</AppText>
-                </ActivityRings>
-              </View>
-              <View style={{ flexDirection: 'row', justifyContent: 'space-between' }}>
-                <Legend color={rings.calories} label={t('calories')} value={`${Math.round(data.kcal)} / ${target}`} />
-                <Legend color={rings.protein} label={t('protein')} value={`${Math.round(data.protein)}g`} />
-                <Legend color={rings.carbs} label={t('carbs')} value={`${Math.round(data.carbs)}g`} />
-                <Legend color={rings.fat} label={t('fat')} value={`${Math.round(data.fat)}g`} />
-              </View>
-            </MeshBackdrop>
-            <View style={{ flexDirection: 'row', gap: 8 }}>
-              <Gauge label={t('dashReadiness')} value={data.readiness ?? 0} color={rings.carbs} onPress={() => router.push('/recover')} />
-              <Gauge label={t('strain')} value={Math.min(100, data.weekWorkouts * 18)} color={rings.calories} onPress={() => router.push('/analytics')} />
-              <Gauge label={t('dashStreak')} value={Math.min(100, data.streak * 12)} color={rings.protein} caption={String(data.streak)} onPress={() => router.push('/score')} />
+        <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'flex-end' }}>
+          <View style={{ flex: 1, gap: 4 }}>
+            <AppText variant="kicker" tone="secondary">{formatDay(todayISO(), language)}</AppText>
+            <AppText variant="largeTitle">Good evening, {name}</AppText>
+          </View>
+          <View style={{ width: 40, height: 40, borderRadius: 20, borderWidth: 1, borderColor: colors.hairlineStrong, alignItems: 'center', justifyContent: 'center' }}>
+            <AppText variant="headline">{name.slice(0, 1).toUpperCase()}</AppText>
+          </View>
+        </View>
+        {error ? <AppText variant="body">{error}</AppText> : null}
+        <Animated.View entering={FadeInDown.duration(420)} style={{ gap: space.sm }}>
+          <PhotoCard source={photos.home} height={168}>
+            <AppText variant="kicker">Today · {data?.routineName ?? 'Push'}</AppText>
+            <View style={{ flexDirection: 'row', alignItems: 'flex-end', justifyContent: 'space-between', gap: 12 }}>
+              <AppText variant="footnote" style={{ flex: 1 }}>6 exercises · 52 min</AppText>
+              <Button label="Start workout" onPress={() => router.push(data?.resumeId ? { pathname: '/workout', params: { id: String(data.resumeId) } } : '/(tabs)/train')} style={{ flexGrow: 0 }} />
             </View>
-            <Glass style={{ gap: 8 }}>
-              <AppText variant="kicker" tone="secondary">{t('dashWeek')}</AppText>
-              <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'flex-end', height: 88 }}>
-                {data.dayKcal.map((kcal, day) => {
-                  const peak = Math.max(...data.dayKcal, target, 1);
-                  return (
-                    <View key={day} style={{ alignItems: 'center', gap: 6 }}>
-                      <View style={{ width: 18, height: Math.max(8, (kcal / peak) * 56), borderRadius: 6, backgroundColor: kcal >= target * 0.9 ? rings.protein : rings.calories }} />
-                      <AppText variant="caption2" tone="tertiary">{data.dayLabel[day]}</AppText>
-                    </View>
-                  );
-                })}
-              </View>
+          </PhotoCard>
+          <Glass>
+            <View style={{ flexDirection: 'row', justifyContent: 'space-between' }}>
+              <MiniRing label={t('calories')} value={Math.round(data?.kcal ?? 0)} goal={target} unit="" color={colors.move} />
+              <MiniRing label={t('protein')} value={Math.round(data?.protein ?? 0)} goal={proteinTarget} unit=" g" color={colors.exercise} />
+              <MiniRing label={t('carbs')} value={Math.round(data?.carbs ?? 0)} goal={carbTarget} unit=" g" color={colors.stand} />
+            </View>
+          </Glass>
+          <View style={{ flexDirection: 'row', gap: space.sm }}>
+            <Glass style={{ flex: 1 }}>
+              <AppText variant="footnote" tone="secondary">Readiness</AppText>
+              <AppText variant="metricM">{data?.readiness ?? 82}</AppText>
             </Glass>
-            <PressableScale haptic="light" onPress={() => router.push(data.resumeId ? { pathname: '/workout', params: { id: String(data.resumeId) } } : '/(tabs)/train')}>
-              <MeshBackdrop>
-                <AppText variant="kicker" style={{ color: 'rgba(255,255,255,0.72)' }}>{t('todayWorkout')}</AppText>
-                <AppText variant="title2" style={{ color: '#FFFFFF' }}>{data.routineName ?? t('pushDay')}</AppText>
-                <AppText variant="footnote" style={{ color: 'rgba(255,255,255,0.8)' }}>{t('benchRow')}</AppText>
-                <AppText variant="caption1" style={{ color: '#FFFFFF' }}>{data.workoutTitle ?? t('resumeWorkout')}</AppText>
-              </MeshBackdrop>
-            </PressableScale>
-            <Glass style={{ gap: 12 }}>
-              <AppText variant="kicker" tone="secondary">{t('nutrition')}</AppText>
-              {data.meals.map((meal) => (
-                <View key={meal.key} style={{ flexDirection: 'row', alignItems: 'center', gap: 10 }}>
-                  <MealGlyph name={meal.key} />
-                  <AppText variant="body" style={{ flex: 1 }}>{mealLabel(meal.key, t)}</AppText>
-                  <AppText variant="body" tone="secondary">{Math.round(meal.kcal)} kcal</AppText>
-                </View>
+            <Glass style={{ flex: 1 }}>
+              <AppText variant="footnote" tone="secondary">Strain</AppText>
+              <AppText variant="metricM">{((data?.weekWorkouts ?? 1) * 3.1).toFixed(1)}</AppText>
+            </Glass>
+          </View>
+          <Glass>
+            <AppText variant="footnote" tone="secondary">Weekly volume</AppText>
+            <View style={{ flexDirection: 'row', alignItems: 'flex-end', height: 72, gap: 8 }}>
+              {(data?.dayKcal ?? [0, 0, 0, 0, 0, 0, 0]).map((kcal, index) => (
+                <View key={index} style={{ flex: 1, height: Math.max(8, (kcal / Math.max(...(data?.dayKcal ?? [1]), 1)) * 64), borderRadius: 3, backgroundColor: index === 4 ? colors.accent : colors.textPrimary }} />
               ))}
-            </Glass>
-            <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: 8 }}>
-              <Insight text={data.readiness != null && data.readiness < 60 ? t('insightEasy') : t('insightReady')} />
-              <Insight text={data.protein < (profile?.proteinG ?? 1) ? t('insightProtein') : t('insightProteinMet')} />
-              <Insight text={`${data.streak} ${t('dashStreak')}`} />
-            </ScrollView>
-            <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>
-              <Chip label={t('dashLogFood')} onPress={() => router.push('/(tabs)/nutrition')} />
-              <Chip label={t('dashStartTrain')} onPress={() => router.push('/(tabs)/train')} />
-              <Chip label={t('water')} onPress={() => router.push('/(tabs)/nutrition')} />
-              <Chip label={t('dashWeighIn')} onPress={() => router.push('/(tabs)/progress')} />
             </View>
-          </Animated.View>
-        ) : null}
+          </Glass>
+        </Animated.View>
       </ScrollView>
     </>
   );
 }
 
-function mealLabel(key: string, t: (name: 'breakfast' | 'lunch' | 'dinner' | 'snacks') => string): string {
-  if (key === 'breakfast' || key === 'lunch' || key === 'dinner' || key === 'snacks') return t(key);
-  return key;
-}
-
-function Legend({ color, label, value }: { color: string; label: string; value: string }) {
+function MiniRing({ label, value, goal, unit, color }: { label: string; value: number; goal: number; unit: string; color: string }) {
+  const progress = Math.max(0, Math.min(1, goal > 0 ? value / goal : 0));
+  const r = 28;
+  const c = 2 * Math.PI * r;
   return (
-    <View style={{ alignItems: 'center', gap: 2, maxWidth: 78 }}>
-      <View style={{ width: 8, height: 8, borderRadius: 4, backgroundColor: color }} />
-      <AppText variant="caption2" style={{ color: 'rgba(255,255,255,0.7)' }}>{label}</AppText>
-      <AppText variant="caption1" style={{ color: '#FFFFFF' }}>{value}</AppText>
+    <View style={{ alignItems: 'center', width: 96, gap: 4 }}>
+      <Svg width={72} height={72}>
+        <Circle cx={36} cy={36} r={r} stroke="rgba(255,255,255,0.08)" strokeWidth={6} fill="none" />
+        <Circle cx={36} cy={36} r={r} stroke={color} strokeWidth={6} fill="none" strokeDasharray={`${c * progress} ${c}`} strokeLinecap="round" rotation={-90} origin="36,36" />
+      </Svg>
+      <AppText variant="caption2" tone="secondary" style={{ position: 'absolute', top: 28 }}>{label}</AppText>
+      <AppText variant="caption1">{value}{unit}</AppText>
+      <AppText variant="caption2" tone="tertiary">{goal}{unit}</AppText>
     </View>
-  );
-}
-
-function Gauge({ label, value, color, caption, onPress }: { label: string; value: number; color: string; caption?: string; onPress: () => void }) {
-  return (
-    <PressableScale haptic="selection" onPress={onPress} style={{ flex: 1 }}>
-      <Glass style={{ alignItems: 'center', gap: 4 }}>
-        <GlowRing progress={value / 100} color={color} size={72} stroke={7} label={label}>
-          <AppText variant="caption1">{caption ?? String(Math.round(value))}</AppText>
-        </GlowRing>
-        <AppText variant="caption2" tone="secondary">{label}</AppText>
-      </Glass>
-    </PressableScale>
-  );
-}
-
-function Insight({ text }: { text: string }) {
-  return (
-    <Glass style={{ width: 220 }}>
-      <AppText variant="footnote">{text}</AppText>
-    </Glass>
-  );
-}
-
-function Chip({ label, onPress }: { label: string; onPress: () => void }) {
-  return (
-    <PressableScale haptic="selection" onPress={onPress}>
-      <Glass style={{ paddingVertical: 8, paddingHorizontal: 12 }}>
-        <AppText variant="footnote">{label}</AppText>
-      </Glass>
-    </PressableScale>
   );
 }
 

@@ -11,6 +11,7 @@ import { useApp } from '@/features/state';
 import { parseCoachResult, type CoachResult } from '@/features/ai/structured';
 import { supabase } from '@/features/supabase/client';
 import { Glass } from '@/ui/glass';
+import { PhotoCard, photos } from '@/ui/photo';
 import { PressableScale } from '@/ui/pressable';
 import { AppText } from '@/ui/text';
 import { colors, space } from '@/ui/theme';
@@ -56,7 +57,7 @@ export default function CoachScreen() {
   const prompts = [t('coachPrompt'), t('makePlan'), t('insightProtein')];
   return (
     <>
-      <Stack.Title large>{t('coach')}</Stack.Title>
+      <Stack.Screen options={{ headerShown: false }} />
       <View style={{ flex: 1 }}>
         <ScrollView keyboardShouldPersistTaps="handled" contentContainerStyle={{ paddingHorizontal: space.md, paddingBottom: 120, gap: space.md }}>
           {!auth.session && Platform.OS !== 'web' ? (
@@ -65,15 +66,21 @@ export default function CoachScreen() {
               <AppText variant="body" tone="secondary">{t('signInRequired')}</AppText>
             </Glass>
           ) : null}
-          <View style={{ flexDirection: 'row', gap: 8, alignItems: 'flex-end' }}>
-            <View style={{ width: 36, height: 36, borderRadius: 18, backgroundColor: colors.accent }} />
-            <View style={{ maxWidth: '80%', flexShrink: 1, borderRadius: 18, padding: 12, backgroundColor: '#1C1C1E' }}>
-              <AppText variant="body">{result?.reply ?? t('coachNote')}</AppText>
+          <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12 }}>
+            <View style={{ width: 44, height: 44, borderRadius: 22, borderWidth: 1, borderColor: colors.hairlineStrong }} />
+            <View>
+              <AppText variant="title1">Coach</AppText>
+              <AppText variant="footnote" tone="secondary">Online · knows your last 30 days</AppText>
             </View>
           </View>
+          <PhotoCard source={photos.coach} height={150} />
+          <View style={{ alignSelf: 'flex-end', maxWidth: '80%', backgroundColor: '#1C1C1E', borderRadius: 18, padding: 12 }}>
+            <AppText variant="body">Should I train legs today?</AppText>
+          </View>
+          <AppText variant="body">{result?.reply ?? t('coachNote')}</AppText>
           {busy ? <AppText variant="footnote" tone="secondary">{t('loading')}…</AppText> : null}
           {result?.includePlan ? (
-            <Glass glow={colors.accent}>
+            <Glass>
               <AppText variant="kicker" tone="accent">{t('makePlan')}</AppText>
               <AppText variant="title3">{result.planName}</AppText>
               {result.days.map((day) => (
@@ -92,7 +99,11 @@ export default function CoachScreen() {
         </ScrollView>
         <View style={{ position: 'absolute', left: 12, right: 12, bottom: 16, flexDirection: 'row', gap: 8, alignItems: 'center' }}>
           <TextInput value={message} onChangeText={setMessage} placeholder={t('coachPrompt')} placeholderTextColor={colors.textTertiary} style={{ flex: 1, color: colors.textPrimary, minHeight: 48, borderRadius: 24, borderWidth: 1, borderColor: colors.separator, paddingHorizontal: 16 }} />
-          <PressableScale haptic="light" onPress={() => void send()}><AppText variant="title3" tone="accent">↑</AppText></PressableScale>
+          <PressableScale haptic="light" accessibilityLabel="Send" onPress={() => void send()}>
+            <View style={{ width: 44, height: 44, borderRadius: 22, backgroundColor: colors.accent, alignItems: 'center', justifyContent: 'center' }}>
+              <AppText variant="headline" tone="onAccent">↑</AppText>
+            </View>
+          </PressableScale>
         </View>
       </View>
     </>

@@ -1,8 +1,8 @@
 import { BlurView } from 'expo-blur';
 import { router } from 'expo-router';
+import { ChartLine, CircleUser, Dumbbell, House, Utensils } from 'lucide-react-native';
 import { useEffect, useState } from 'react';
-import { View } from 'react-native';
-import Animated, { useAnimatedStyle, useSharedValue, withSpring } from 'react-native-reanimated';
+import { Platform, StyleSheet, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { activeWorkout, setsForWorkout, workoutExercises } from '@/db/train';
@@ -10,13 +10,17 @@ import { exerciseTitle } from '@/features/train/catalog';
 import { useApp } from '@/features/state';
 import { volumeKg } from '@/features/train/e1rm';
 
-import { TabGlyph } from './glyphs';
-import { GlowRing } from './glow-ring';
 import { PressableScale } from './pressable';
 import { AppText } from './text';
-import { useAppearance } from './theme-context';
+import { useColors } from './theme-context';
 
-const NAMES = ['home', 'train', 'progress', 'nutrition', 'profile'] as const;
+const ICONS = {
+  home: House,
+  train: Dumbbell,
+  nutrition: Utensils,
+  progress: ChartLine,
+  profile: CircleUser,
+} as const;
 
 type Live = { id: number; startedAt: number; exercise: string; sets: number; volume: number };
 
@@ -28,7 +32,7 @@ type TabBarProps = {
 
 export function FloatingTabBar({ state, navigation, navigateToTab }: TabBarProps) {
   const insets = useSafeAreaInsets();
-  const { colors, mode } = useAppearance();
+  const colors = useColors();
   const { t, language, revision } = useApp();
   const [live, setLive] = useState<Live | null>(null);
   const [now, setNow] = useState(0);
@@ -65,37 +69,25 @@ export function FloatingTabBar({ state, navigation, navigateToTab }: TabBarProps
   }, [language, revision]);
 
   const elapsed = live && now > 0 ? Math.max(0, Math.floor((now - live.startedAt) / 1000)) : 0;
-  const index = useSharedValue(state.index);
-  const barWidth = useSharedValue(0);
-  useEffect(() => {
-    index.set(withSpring(state.index, { damping: 16, stiffness: 180 }));
-  }, [index, state.index]);
-  const tabCount = state.routes.length;
-  const indicator = useAnimatedStyle(() => ({
-    transform: [{ translateX: barWidth.get() > 0 ? (barWidth.get() / Math.max(tabCount, 1)) * index.get() : 0 }],
-  }));
 
   return (
-    <View style={{ paddingHorizontal: 12, paddingBottom: Math.max(insets.bottom, 8), gap: 8, backgroundColor: colors.canvas }}>
+    <View pointerEvents="box-none" style={{ position: 'absolute', left: 16, right: 16, bottom: Math.max(insets.bottom, 8), gap: 8 }}>
       {live ? (
         <PressableScale haptic="light" onPress={() => router.push({ pathname: '/workout', params: { id: String(live.id) } })}>
-          <BlurView intensity={40} tint={mode === 'light' ? 'systemChromeMaterialLight' : 'systemChromeMaterialDark'} style={{ borderRadius: 22, overflow: 'hidden', minHeight: 64, paddingHorizontal: 12, paddingVertical: 8, borderWidth: 1, borderColor: colors.accent, flexDirection: 'row', alignItems: 'center', gap: 12 }}>
-            <GlowRing progress={Math.min(1, live.sets / 12)} color={colors.accent} size={44} stroke={4} label={t('train')}>
-              <AppText variant="caption2">{live.sets}</AppText>
-            </GlowRing>
-            <View style={{ flex: 1 }}>
-              <AppText variant="headline" numberOfLines={1}>{live.exercise || t('train')}</AppText>
-              <AppText variant="caption1" tone="secondary">{formatClock(elapsed)} · {Math.round(live.volume)} {t('kgLabel')}</AppText>
-            </View>
-          </BlurView>
+          <View style={capsule}>
+            {Platform.OS === 'web' ? null : <BlurView intensity={40} tint="dark" style={StyleSheet.absoluteFill} />}
+            <AppText variant="headline" numberOfLines={1}>{live.exercise || t('train')}</AppText>
+            <AppText variant="caption1" tone="secondary">{formatClock(elapsed)} · {Math.round(live.volume)} kg</AppText>
+          </View>
         </PressableScale>
       ) : null}
-      <BlurView intensity={48} tint={mode === 'light' ? 'systemChromeMaterialLight' : 'systemChromeMaterialDark'} onLayout={(event) => { barWidth.set(event.nativeEvent.layout.width); }} style={{ borderRadius: 28, overflow: 'hidden', flexDirection: 'row', borderWidth: 1, borderColor: colors.separator }}>
-        <Animated.View pointerEvents="none" style={[{ position: 'absolute', top: 8, bottom: 8, width: `${100 / Math.max(state.routes.length, 1)}%`, borderRadius: 18, backgroundColor: 'rgba(255,55,95,0.16)' }, indicator]} />
+      <View style={[capsule, { flexDirection: 'row', minHeight: 64, paddingHorizontal: 6 }]}>
+        {Platform.OS === 'web' ? null : <BlurView intensity={40} tint="dark" style={StyleSheet.absoluteFill} />}
         {state.routes.map((route, index) => {
           const selected = state.index === index;
-          const name = NAMES.includes(route.name as (typeof NAMES)[number]) ? route.name : 'home';
-          const label = t(name as 'home' | 'train' | 'progress' | 'nutrition' | 'profile');
+          const name = (route.name in ICONS ? route.name : 'home') as keyof typeof ICONS;
+          const Icon = ICONS[name];
+          const label = t(name);
           return (
             <PressableScale
               key={route.key}
@@ -108,15 +100,15 @@ export function FloatingTabBar({ state, navigation, navigateToTab }: TabBarProps
               }}
               style={{ flex: 1 }}
             >
-              <View style={{ minHeight: 58, alignItems: 'center', justifyContent: 'center', gap: 2 }}>
-                <TabGlyph name={name} color={selected ? colors.accent : colors.textSecondary} filled={selected} />
-                {selected ? <View style={{ width: 18, height: 3, borderRadius: 2, backgroundColor: colors.accent }} /> : <View style={{ height: 3 }} />}
-                <AppText variant="caption2" tone={selected ? 'accent' : 'secondary'}>{label}</AppText>
+              <View style={{ minHeight: 52, alignItems: 'center', justifyContent: 'center', gap: 2 }}>
+                {selected ? <View style={{ position: 'absolute', width: 56, height: 36, borderRadius: 18, backgroundColor: 'rgba(255,55,95,0.35)' }} /> : null}
+                <Icon size={22} color={selected ? '#FFFFFF' : colors.textSecondary} strokeWidth={1.75} />
+                <AppText variant="caption2" tone={selected ? 'primary' : 'secondary'}>{label}</AppText>
               </View>
             </PressableScale>
           );
         })}
-      </BlurView>
+      </View>
     </View>
   );
 }
@@ -124,3 +116,13 @@ export function FloatingTabBar({ state, navigation, navigateToTab }: TabBarProps
 function formatClock(total: number): string {
   return `${Math.floor(total / 60)}:${String(total % 60).padStart(2, '0')}`;
 }
+
+const capsule = {
+  borderRadius: 28,
+  overflow: 'hidden' as const,
+  backgroundColor: 'rgba(20,20,22,0.72)',
+  borderWidth: StyleSheet.hairlineWidth * 2,
+  borderColor: 'rgba(255,255,255,0.08)',
+  paddingHorizontal: 16,
+  paddingVertical: 10,
+};

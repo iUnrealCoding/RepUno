@@ -22,7 +22,6 @@ import { clearRestNotification, scheduleRestEnd } from '@/features/train/rest';
 import { useApp } from '@/features/state';
 import { parseDecimal } from '@/features/units/convert';
 import { volumeKg } from '@/features/train/e1rm';
-import { LinearGradient } from 'expo-linear-gradient';
 
 import { Glass } from '@/ui/glass';
 import { GlowRing } from '@/ui/glow-ring';
@@ -142,12 +141,19 @@ export default function WorkoutScreen() {
         keyboardShouldPersistTaps="handled"
         contentContainerStyle={{ paddingHorizontal: space.md, paddingBottom: 180, gap: space.md }}
       >
-        <AppText variant="largeTitle">{clock(elapsed)}</AppText>
-        <View style={{ flexDirection: 'row', gap: 8 }}>
-          <Glass style={{ flex: 1 }}><AppText variant="caption2" tone="tertiary">{t('volume')}</AppText><AppText variant="headline">{Math.round(sets.reduce((sum, set) => sum + volumeKg(set.weightKg, set.reps, set.warmup), 0))}</AppText></Glass>
-          <Glass style={{ flex: 1 }}><AppText variant="caption2" tone="tertiary">{t('set')}</AppText><AppText variant="headline">{sets.length}</AppText></Glass>
-          <Glass style={{ flex: 1 }}><AppText variant="caption2" tone="tertiary">{t('duration')}</AppText><AppText variant="headline">{clock(elapsed)}</AppText></Glass>
+        <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' }}>
+          <AppText variant="kicker">UnoRep</AppText>
+          <PressableScale haptic="medium" onPress={() => {
+            void finishWorkout(workoutId).then(() => {
+              void clearRestNotification();
+              router.replace({ pathname: '/workout-detail', params: { id: String(workoutId), celebrate: '1' } });
+            });
+          }}>
+            <AppText variant="headline" tone="accent">{t('finishWorkout')}</AppText>
+          </PressableScale>
         </View>
+        <AppText variant="title1">{keys[0] ? exerciseTitle(keys[0], custom, language) : t('train')}</AppText>
+        <AppText variant="metric" style={{ textAlign: 'center' }}>{clock(elapsed)}</AppText>
         {keys.length === 0 ? (
           <AppText variant="body" tone="secondary">
             {t('emptyWorkout')}
@@ -242,9 +248,9 @@ export default function WorkoutScreen() {
             router.replace({ pathname: '/workout-detail', params: { id: String(workoutId), celebrate: '1' } });
           });
         }}>
-          <LinearGradient colors={['#FA114F', '#FF375F']} style={{ minHeight: 54, borderRadius: 16, alignItems: 'center', justifyContent: 'center' }}>
-            <AppText variant="headline" tone="onAccent">{t('finishWorkout')}</AppText>
-          </LinearGradient>
+          <View style={{ minHeight: 56, borderRadius: 999, backgroundColor: '#FFFFFF', alignItems: 'center', justifyContent: 'center' }}>
+            <AppText variant="headline" tone="ink">{t('finishWorkout')}</AppText>
+          </View>
         </PressableScale>
       </ScrollView>
       {remain > 0 ? (

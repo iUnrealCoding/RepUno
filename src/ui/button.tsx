@@ -2,7 +2,6 @@ import { View, type StyleProp, type ViewStyle } from 'react-native';
 
 import { PressableScale } from './pressable';
 import { AppText } from './text';
-import { radius } from './theme';
 import { useColors } from './theme-context';
 
 export function Button({
@@ -17,29 +16,23 @@ export function Button({
   style?: StyleProp<ViewStyle>;
 }) {
   const colors = useColors();
-  const filled = variant === 'primary' || variant === 'destructive';
-  const background = variant === 'primary' ? colors.accent : variant === 'destructive' ? colors.move : 'transparent';
+  const primary = variant === 'primary';
+  const height = primary ? 56 : 44;
   return (
-    <PressableScale
-      accessibilityLabel={label}
-      onPress={onPress}
-      haptic={variant === 'destructive' ? 'medium' : 'light'}
-      style={style}
-    >
+    <PressableScale accessibilityLabel={label} onPress={onPress} haptic={variant === 'destructive' ? 'medium' : 'light'} style={style}>
       <View
         style={{
-          minHeight: 52,
-          borderRadius: radius.control,
-          borderCurve: 'continuous',
+          minHeight: height,
+          borderRadius: 999,
           alignItems: 'center',
           justifyContent: 'center',
-          paddingHorizontal: 20,
-          backgroundColor: background,
-          borderWidth: filled ? 0 : 1,
-          borderColor: colors.separator,
+          paddingHorizontal: 22,
+          backgroundColor: primary ? '#FFFFFF' : 'transparent',
+          borderWidth: primary ? 0 : 1,
+          borderColor: variant === 'destructive' ? colors.move : colors.hairlineStrong,
         }}
       >
-        <AppText variant="headline" tone={filled ? 'onAccent' : variant === 'plain' ? 'accent' : 'primary'}>
+        <AppText variant="headline" tone={primary ? 'ink' : variant === 'destructive' ? 'move' : variant === 'plain' ? 'secondary' : 'primary'}>
           {label}
         </AppText>
       </View>

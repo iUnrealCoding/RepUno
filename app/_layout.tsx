@@ -15,8 +15,10 @@ void SplashScreen.preventAutoHideAsync().catch(() => undefined);
 
 export default function RootLayout() {
   const [loaded] = useFonts({
-    SpaceGrotesk: require('../assets/fonts/SpaceGrotesk-Bold.ttf'),
-    SpaceGroteskMedium: require('../assets/fonts/SpaceGrotesk-Medium.ttf'),
+    'Archivo-ExpandedBlack': require('../assets/fonts/Archivo-ExpandedBlack.ttf'),
+    'Archivo-ExpandedBold': require('../assets/fonts/Archivo-ExpandedBold.ttf'),
+    'Archivo-SemiExpandedSemiBold': require('../assets/fonts/Archivo-SemiExpandedSemiBold.ttf'),
+    'Archivo-Medium': require('../assets/fonts/Archivo-Medium.ttf'),
   });
   useEffect(() => {
     if (loaded) void SplashScreen.hideAsync().catch(() => undefined);

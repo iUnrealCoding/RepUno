@@ -121,7 +121,8 @@ export default function ProgressScreen() {
         keyboardShouldPersistTaps="handled"
         contentContainerStyle={{ paddingHorizontal: space.md, paddingBottom: tabClearance, gap: space.lg }}
       >
-        <DisplayHeader title={t('progress')} date={t('bodyWeight')} />
+        <AppText variant="kicker" tone="secondary">UnoRep</AppText>
+        <AppText variant="largeTitle">Progress</AppText>
         {loading ? <ActivityIndicator color={colors.textSecondary} /> : null}
         {error ? (
           <Glass>
@@ -153,8 +154,8 @@ export default function ProgressScreen() {
               const selected = span === days;
               return (
                 <PressableScale key={label} haptic="selection" onPress={() => setSpan(days)}>
-                  <View style={{ minWidth: 52, minHeight: 32, paddingHorizontal: 12, borderRadius: 16, alignItems: 'center', justifyContent: 'center', backgroundColor: selected ? colors.accent : colors.surfaceElevated }}>
-                    <AppText variant="footnote" tone={selected ? 'onAccent' : 'secondary'}>{label}</AppText>
+                  <View style={{ minWidth: 52, minHeight: 32, paddingHorizontal: 12, borderRadius: 16, alignItems: 'center', justifyContent: 'center', borderWidth: selected ? 1 : 0, borderColor: colors.accent }}>
+                    <AppText variant="footnote" tone={selected ? 'primary' : 'secondary'}>{label}</AppText>
                   </View>
                 </PressableScale>
               );

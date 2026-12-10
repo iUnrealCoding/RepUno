@@ -2,46 +2,40 @@ import { BlurView } from 'expo-blur';
 import type { ReactNode } from 'react';
 import { Platform, StyleSheet, View, type StyleProp, type ViewStyle } from 'react-native';
 
-import { space } from './theme';
-import { useAppearance } from './theme-context';
+import { radius, space } from './theme';
+import { useColors } from './theme-context';
 
+/** Layered graphite card. Pass `overPhoto` only when content scrolls underneath. */
 export function Glass({
   children,
   style,
   padded = true,
   highlighted = false,
   glow,
+  overPhoto = false,
 }: {
   children: ReactNode;
   style?: StyleProp<ViewStyle>;
   padded?: boolean;
   highlighted?: boolean;
   glow?: string;
+  overPhoto?: boolean;
 }) {
-  const { colors, mode } = useAppearance();
-  const light = mode === 'light';
+  const colors = useColors();
   return (
     <View
       style={[
-        shell,
         {
-          backgroundColor: light ? '#FFFFFF' : '#141416',
-          borderColor: glow ?? (highlighted ? colors.accent : colors.separator),
+          borderRadius: radius.card,
+          overflow: 'hidden',
+          backgroundColor: overPhoto ? 'rgba(20,20,22,0.55)' : colors.raised,
+          borderWidth: StyleSheet.hairlineWidth * 2,
+          borderColor: glow ?? (highlighted ? colors.accent : colors.hairline),
         },
       ]}
     >
-      {Platform.OS === 'web' ? null : (
-        <BlurView intensity={light ? 40 : 48} tint={light ? 'systemChromeMaterialLight' : 'systemChromeMaterialDark'} style={StyleSheet.absoluteFill} />
-      )}
-      <View style={[{ padding: padded ? space.md : 0, gap: space.sm }, style]}>{children}</View>
+      {overPhoto && Platform.OS !== 'web' ? <BlurView intensity={40} tint="dark" style={StyleSheet.absoluteFill} /> : null}
+      <View style={[{ padding: padded ? space.lg : 0, gap: space.sm }, style]}>{children}</View>
     </View>
   );
 }
-
-const shell: ViewStyle = {
-  borderRadius: 28,
-  borderCurve: 'continuous',
-  overflow: 'hidden',
-  backgroundColor: 'rgba(255,255,255,0.045)',
-  borderWidth: StyleSheet.hairlineWidth,
-};

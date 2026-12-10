@@ -17,7 +17,6 @@ import { CountUp } from '@/ui/count-up';
 import { SwipeRow } from '@/ui/system';
 import { DaySwitcher } from '@/ui/day-switcher';
 import { MealGlyph } from '@/ui/glyphs';
-import { DisplayHeader } from '@/ui/hero';
 import { Glass } from '@/ui/glass';
 import { ActivityRings, GlowRing } from '@/ui/glow-ring';
 import { Icon } from '@/ui/icon';
@@ -100,7 +99,13 @@ export default function TodayScreen() {
         contentInsetAdjustmentBehavior="automatic"
         contentContainerStyle={{ paddingHorizontal: space.md, paddingBottom: tabClearance, gap: space.md }}
       >
-        <DisplayHeader title={title} date={formatDay(date, language)} />
+        <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'flex-end' }}>
+          <View>
+            <AppText variant="largeTitle">Nutrition</AppText>
+            <AppText variant="footnote" tone="secondary">UnoRep</AppText>
+          </View>
+          <AppText variant="footnote" tone="secondary">{title}</AppText>
+        </View>
         {foodKind === 'sample' && process.env.EXPO_OS !== 'web' ? (
           <PressableScale feedback="row" haptic="selection" onPress={() => router.push('/database')}>
             <Glass>
@@ -124,22 +129,15 @@ export default function TodayScreen() {
 
             <Glass style={{ marginTop: space.md, alignItems: 'center', gap: space.lg }}>
               <ActivityRings
-                size={292}
+                size={200}
                 tracks={[
                   { progress: ratio, color: rings.calories, label: t('calories') },
                   { progress: (profile?.proteinG ?? 0) > 0 ? protein / (profile?.proteinG ?? 1) : 0, color: rings.protein, label: t('protein'), delayMs: 80 },
                   { progress: (profile?.carbsG ?? 0) > 0 ? carbs / (profile?.carbsG ?? 1) : 0, color: rings.carbs, label: t('carbs'), delayMs: 150 },
                 ]}
               >
-                <CountUp
-                  value={displayEnergy(Math.abs(remaining), unit)}
-                  language={language}
-                  tone={over ? 'move' : 'primary'}
-                  style={{ fontSize: 52, lineHeight: 56, fontWeight: '700' }}
-                />
-                <AppText variant="footnote" tone="secondary">
-                  {over ? t('over') : t('remaining')} · {unit === 'kj' ? t('kj') : t('kcal')}
-                </AppText>
+                <AppText variant="metric">{Math.round(Math.abs(remaining))}</AppText>
+                <AppText variant="footnote" tone="secondary">kcal left</AppText>
               </ActivityRings>
               <AppText variant="footnote" tone="tertiary">
                 {formatEnergy(consumed, unit, language)} / {formatEnergy(kcalTarget, unit, language)} {unit === 'kj' ? t('kj') : t('kcal')}

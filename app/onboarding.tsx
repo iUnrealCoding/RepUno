@@ -10,7 +10,7 @@ import { parseDecimal } from '@/features/units/convert';
 import { Button } from '@/ui/button';
 import { Glass } from '@/ui/glass';
 import { ActivityRings } from '@/ui/glow-ring';
-import { MeshBackdrop } from '@/ui/hero';
+import { PhotoCard, photos } from '@/ui/photo';
 import { NavHeader } from '@/ui/system';
 import { PressableScale } from '@/ui/pressable';
 import { AppText } from '@/ui/text';
@@ -35,6 +35,7 @@ const ACTIVITY_LABEL = {
 export default function OnboardingScreen() {
   const { t, language, saveProfile } = useApp();
   const insets = useSafeAreaInsets();
+  const [intro, setIntro] = useState(true);
   const [step, setStep] = useState(0);
   const [sex, setSex] = useState<Sex>('female');
   const [age, setAge] = useState('30');
@@ -114,6 +115,29 @@ export default function OnboardingScreen() {
 
   const titles = [t('questionSex'), t('questionAge'), t('questionHeight'), t('questionWeight'), t('questionActivity'), t('questionGoal'), t('yourPlan')];
 
+  if (intro) {
+    return (
+      <View style={{ flex: 1, backgroundColor: '#000' }}>
+        <PhotoCard source={photos.onboarding} height={852} radius={0}>
+          <AppText variant="kicker" style={{ position: 'absolute', top: insets.top + 12, alignSelf: 'center' }}>UnoRep</AppText>
+          <View style={{ gap: 16, paddingBottom: insets.bottom + 12 }}>
+            <AppText variant="hero">Every rep.{'\n'}Every meal.{'\n'}One plan.</AppText>
+            <AppText variant="body" tone="secondary">Training, nutrition and recovery — coached by AI.</AppText>
+            <View style={{ flexDirection: 'row', justifyContent: 'center', gap: 6 }}>
+              <View style={{ width: 18, height: 6, borderRadius: 99, backgroundColor: colors.accent }} />
+              <View style={{ width: 6, height: 6, borderRadius: 99, backgroundColor: 'rgba(255,255,255,0.35)' }} />
+              <View style={{ width: 6, height: 6, borderRadius: 99, backgroundColor: 'rgba(255,255,255,0.35)' }} />
+            </View>
+            <Button label="Get started" onPress={() => setIntro(false)} />
+            <PressableScale haptic="selection" onPress={() => router.push('/account')}>
+              <AppText variant="footnote" tone="secondary" style={{ textAlign: 'center' }}>I already have an account</AppText>
+            </PressableScale>
+          </View>
+        </PhotoCard>
+      </View>
+    );
+  }
+
   return (
     <ScrollView
       style={{ flex: 1, backgroundColor: colors.canvas }}
@@ -174,7 +198,7 @@ export default function OnboardingScreen() {
         </View>
       ) : null}
       {step === 6 ? (
-        <MeshBackdrop>
+        <Glass>
         <View style={{ gap: space.md, alignItems: 'center' }}>
           <ActivityRings
             size={180}
@@ -200,7 +224,7 @@ export default function OnboardingScreen() {
           <BigField value={fat} onChange={setFat} suffix="g" label={t('fat')} />
           <BigField value={carbs} onChange={setCarbs} suffix="g" label={t('carbs')} />
         </View>
-        </MeshBackdrop>
+        </Glass>
       ) : null}
 
       {error ? (

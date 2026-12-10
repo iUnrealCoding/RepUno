@@ -1,9 +1,20 @@
-import { Platform, Text, type TextProps, type TextStyle } from 'react-native';
+import { Text, type TextProps, type TextStyle } from 'react-native';
 
 import { useColors } from './theme-context';
 import { type, type TypeVariant } from './theme';
 
-type Tone = 'primary' | 'secondary' | 'tertiary' | 'accent' | 'move' | 'exercise' | 'stand' | 'onAccent';
+type Tone = 'primary' | 'secondary' | 'tertiary' | 'accent' | 'move' | 'exercise' | 'stand' | 'onAccent' | 'ink';
+
+const DISPLAY: Partial<Record<TypeVariant, { family: string; tracking: number; upper?: boolean }>> = {
+  hero: { family: 'Archivo-ExpandedBlack', tracking: -0.5, upper: true },
+  largeTitle: { family: 'Archivo-ExpandedBold', tracking: -0.6 },
+  title1: { family: 'Archivo-ExpandedBold', tracking: -0.6 },
+  title2: { family: 'Archivo-SemiExpandedSemiBold', tracking: -0.3 },
+  title3: { family: 'Archivo-SemiExpandedSemiBold', tracking: -0.3 },
+  metric: { family: 'Archivo-ExpandedBold', tracking: -1.5 },
+  metricM: { family: 'Archivo-ExpandedBold', tracking: -0.6 },
+  kicker: { family: 'Archivo-Medium', tracking: 1.2, upper: true },
+};
 
 export function AppText({
   variant = 'body',
@@ -21,19 +32,19 @@ export function AppText({
     exercise: colors.exercise,
     stand: colors.stand,
     onAccent: colors.onAccent,
+    ink: '#000000',
   };
   const face = type[variant];
-  const display = variant === 'metric' || variant === 'largeTitle' || variant === 'title1' || variant === 'title2' || variant === 'title3';
-  const kicker = variant === 'kicker';
+  const display = DISPLAY[variant];
   const textStyle: TextStyle = {
     fontSize: face.fontSize,
     lineHeight: face.lineHeight,
-    fontWeight: face.fontWeight,
     color: toneColor[tone],
     fontVariant: ['tabular-nums'],
-    letterSpacing: kicker ? 1.6 : display ? -0.8 : 0,
-    textTransform: kicker ? 'uppercase' : 'none',
-    fontFamily: display ? 'SpaceGrotesk' : kicker ? 'SpaceGroteskMedium' : Platform.OS === 'ios' ? undefined : undefined,
+    letterSpacing: display?.tracking ?? 0,
+    textTransform: display?.upper ? 'uppercase' : 'none',
+    fontFamily: display?.family,
+    fontWeight: display ? undefined : variant === 'headline' ? '600' : '400',
   };
-  return <Text allowFontScaling maxFontSizeMultiplier={1.4} style={[textStyle, style]} {...props} />;
+  return <Text allowFontScaling maxFontSizeMultiplier={1.35} style={[textStyle, style]} {...props} />;
 }
