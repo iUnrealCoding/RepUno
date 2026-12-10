@@ -114,8 +114,8 @@ export default function CoachScreen() {
         <View style={{ position: 'absolute', left: 12, right: 12, bottom: 16, flexDirection: 'row', gap: 8, alignItems: 'center' }}>
           <TextInput value={message} onChangeText={setMessage} placeholder={t('coachPrompt')} placeholderTextColor={colors.textTertiary} style={{ flex: 1, color: colors.textPrimary, minHeight: 48, borderRadius: 24, borderWidth: 1, borderColor: colors.separator, paddingHorizontal: 16 }} />
           <PressableScale haptic="light" accessibilityLabel="Send" onPress={() => void send()}>
-            <View style={{ width: 44, height: 44, borderRadius: 22, backgroundColor: colors.accent, alignItems: 'center', justifyContent: 'center' }}>
-              <AppText variant="headline" tone="onAccent">↑</AppText>
+            <View style={{ width: 44, height: 44, borderRadius: 22, backgroundColor: '#FFFFFF', alignItems: 'center', justifyContent: 'center' }}>
+              <AppText variant="headline" tone="ink">↑</AppText>
             </View>
           </PressableScale>
         </View>

@@ -114,7 +114,7 @@ export default function AnalyticsScreen() {
                     <View key={row.muscle} style={{ gap: 4 }}>
                       <AppText variant="caption1">{MUSCLE_LABEL[language][row.muscle as keyof typeof MUSCLE_LABEL.en] ?? row.muscle}</AppText>
                       <View style={{ height: 10, borderRadius: 5, backgroundColor: 'rgba(255,255,255,0.08)' }}>
-                        <View style={{ width: `${(row.volume / peak) * 100}%`, height: 10, borderRadius: 5, backgroundColor: colors.accent }} />
+                        <View style={{ width: `${(row.volume / peak) * 100}%`, height: 6, borderRadius: 3, backgroundColor: colors.textPrimary }} />
                       </View>
                     </View>
                   );

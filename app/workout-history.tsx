@@ -80,9 +80,9 @@ export default function WorkoutHistoryScreen() {
             <PressableScale key={item.id} feedback="row" haptic="selection" onPress={() => router.push({ pathname: '/workout-detail', params: { id: String(item.id) } })}>
               <Glass>
                 <View style={{ flexDirection: 'row', gap: 12, alignItems: 'center' }}>
-                  <View style={{ width: 52, height: 52, borderRadius: 14, backgroundColor: colors.accent, alignItems: 'center', justifyContent: 'center' }}>
-                    <AppText variant="caption2" tone="onAccent">{when.toLocaleDateString(locale, { day: '2-digit' })}</AppText>
-                    <AppText variant="caption2" tone="onAccent">{when.toLocaleDateString(locale, { month: 'short' })}</AppText>
+                  <View style={{ width: 52, height: 52, borderRadius: 14, borderWidth: 1, borderColor: colors.hairlineStrong, alignItems: 'center', justifyContent: 'center' }}>
+                    <AppText variant="caption2">{when.toLocaleDateString(locale, { day: '2-digit' })}</AppText>
+                    <AppText variant="caption2" tone="secondary">{when.toLocaleDateString(locale, { month: 'short' })}</AppText>
                   </View>
                   <View style={{ flex: 1, gap: 8 }}>
                     <AppText variant="headline">{item.name ?? t('train')}</AppText>

@@ -1,6 +1,8 @@
 import { Stack, router, useLocalSearchParams } from 'expo-router';
 import { useEffect, useMemo, useState } from 'react';
 import { ScrollView, TextInput, View } from 'react-native';
+import Svg, { Circle } from 'react-native-svg';
+import { Heart, Minus, Plus } from 'lucide-react-native';
 
 import { loadFood, relatedFoods } from '@/db/food';
 import { getEntry, insertEntry, isFavourite, listMeals, setFavourite, touchRecent, updateEntry } from '@/db/user';
@@ -13,11 +15,10 @@ import { todayISO } from '@/features/dates';
 import { Button } from '@/ui/button';
 import { Glass } from '@/ui/glass';
 import { PhotoCard, photos } from '@/ui/photo';
-import { GlowRing } from '@/ui/glow-ring';
-import { MacroSplit } from '@/ui/macro-split';
 import { PressableScale } from '@/ui/pressable';
+import { SegmentedControl } from '@/ui/system';
 import { AppText } from '@/ui/text';
-import { colors, radius, rings, space } from '@/ui/theme';
+import { colors, rings, space } from '@/ui/theme';
 
 type Mode = 'grams' | 'serving' | 'piece';
 
@@ -145,11 +146,11 @@ export default function AmountScreen() {
     <>
       <Stack.Screen
         options={{
-          title: active?.name ?? t('amount'),
-          headerLargeTitle: true,
+          title: '',
+          headerLargeTitle: false,
           headerRight: () => (
             <PressableScale haptic="selection" accessibilityLabel={favourite ? t('unfavourite') : t('favourite')} onPress={() => void toggleFav()}>
-              <AppText variant="title2" tone="accent">{favourite ? '♥' : '♡'}</AppText>
+              <Heart color="#FFFFFF" size={22} fill={favourite ? '#FFFFFF' : 'transparent'} strokeWidth={1.75} />
             </PressableScale>
           ),
         }}
@@ -165,46 +166,35 @@ export default function AmountScreen() {
           </AppText>
         ) : null}
         {showSwitch ? (
-          <View style={{ flexDirection: 'row', gap: 8 }}>
-            <Chip label={t('raw')} selected={cook === 'raw'} onPress={() => raws[0] && void selectFood(raws[0])} />
-            <Chip
-              label={t('cooked')}
-              selected={cook === 'cooked'}
-              onPress={() => cooked[0] && void selectFood(cooked[0])}
-            />
-          </View>
+          <SegmentedControl
+            options={[{ id: 'raw' as const, label: t('raw') }, { id: 'cooked' as const, label: t('cooked') }]}
+            value={cook === 'raw' ? 'raw' : 'cooked'}
+            onChange={(next) => {
+              const food = next === 'raw' ? raws[0] : cooked[0];
+              if (food) void selectFood(food);
+            }}
+          />
         ) : null}
         {cook === 'cooked' && cooked.length > 1 ? (
-          <View style={{ gap: space.sm }}>
-            <AppText variant="footnote" tone="secondary">
-              {t('method')}
-            </AppText>
-            {cooked.map((food) => (
-              <Chip
-                key={food.ref}
-                label={preparationOf(food.name)?.id ?? food.name}
-                selected={food.ref === active?.ref}
-                onPress={() => void selectFood(food)}
-              />
-            ))}
-          </View>
+          <SegmentedControl
+            options={cooked.map((food) => ({ id: food.ref, label: preparationOf(food.name)?.id ?? food.name }))}
+            value={active?.ref ?? ''}
+            onChange={(id) => {
+              const food = cooked.find((item) => item.ref === id);
+              if (food) void selectFood(food);
+            }}
+          />
         ) : null}
 
         <PhotoCard source={photos.nutrition} height={200}>
           <AppText variant="kicker">{active?.brand ?? t('amount')}</AppText>
           <AppText variant="title1">{active?.name ?? t('amount')}</AppText>
         </PhotoCard>
-        <AppText variant="kicker" tone="secondary">{t('grams')}</AppText>
-        <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12 }}>
-          <PressableScale
-            haptic="selection"
-            accessibilityLabel="−"
-            onPress={() => setAmount(String(Math.max(0, (Number(amount) || 0) - 10)))}
-            style={{ width: 64, height: 64, borderRadius: 32, backgroundColor: colors.surfaceElevated, alignItems: 'center', justifyContent: 'center' }}
-          >
-            <AppText variant="title1">−</AppText>
+        <View style={{ flexDirection: 'row', alignItems: 'center', borderRadius: 28, borderWidth: 1, borderColor: colors.hairline, backgroundColor: colors.raised, padding: 8, gap: 8 }}>
+          <PressableScale haptic="selection" accessibilityLabel="−" onPress={() => setAmount(String(Math.max(0, (Number(amount) || 0) - 10)))} style={{ width: 48, height: 48, borderRadius: 24, alignItems: 'center', justifyContent: 'center' }}>
+            <Minus color="#FFFFFF" size={22} strokeWidth={1.75} />
           </PressableScale>
-          <View style={{ flex: 1, height: 72, borderRadius: 20, backgroundColor: colors.surface, alignItems: 'center', justifyContent: 'center' }}>
+          <View style={{ flex: 1, alignItems: 'center' }}>
             <TextInput
               value={amount}
               onChangeText={setAmount}
@@ -212,24 +202,19 @@ export default function AmountScreen() {
               accessibilityLabel={t('grams')}
               placeholder="0"
               placeholderTextColor={colors.textTertiary}
-              style={{ color: '#FFFFFF', fontSize: 40, fontWeight: '700', textAlign: 'center', width: '100%', height: 52 }}
+              style={{ color: '#FFFFFF', fontSize: 34, textAlign: 'center', width: '100%', height: 44 }}
             />
             <AppText variant="caption2" tone="secondary">g</AppText>
           </View>
-          <PressableScale
-            haptic="selection"
-            accessibilityLabel="+"
-            onPress={() => setAmount(String((Number(amount) || 0) + 10))}
-            style={{ width: 64, height: 64, borderRadius: 32, backgroundColor: colors.accent, alignItems: 'center', justifyContent: 'center' }}
-          >
-            <AppText variant="title1" tone="onAccent">+</AppText>
+          <PressableScale haptic="selection" accessibilityLabel="+" onPress={() => setAmount(String((Number(amount) || 0) + 10))} style={{ width: 48, height: 48, borderRadius: 24, alignItems: 'center', justifyContent: 'center' }}>
+            <Plus color="#FFFFFF" size={22} strokeWidth={1.75} />
           </PressableScale>
         </View>
-        <View style={{ flexDirection: 'row', gap: 8 }}>
-          <Chip label={t('grams')} selected={mode === 'grams'} onPress={() => setMode('grams')} />
-          <Chip label={t('serving')} selected={mode === 'serving'} onPress={() => setMode('serving')} />
-          <Chip label={t('piece')} selected={mode === 'piece'} onPress={() => setMode('piece')} />
-        </View>
+        <SegmentedControl
+          options={[{ id: 'grams' as const, label: t('grams') }, { id: 'serving' as const, label: t('serving') }, { id: 'piece' as const, label: t('piece') }]}
+          value={mode}
+          onChange={setMode}
+        />
         {mode !== 'grams' ? (
           <View>
             <AppText variant="footnote" tone="secondary">
@@ -246,35 +231,22 @@ export default function AmountScreen() {
         ) : null}
 
         {preview ? (
-          <Glass style={{ gap: space.md, alignItems: 'stretch', width: '100%' }}>
-            <View style={{ alignItems: 'center' }}>
-              <GlowRing progress={Math.min(1, (preview.kcal ?? 0) / 600)} color={rings.calories} size={120} stroke={12} label={t('calories')}>
-                <AppText variant="title3">{formatNumber(preview.kcal ?? 0, 0, language)}</AppText>
-              </GlowRing>
+          <Glass style={{ gap: space.md, alignItems: 'center' }}>
+            <FoodArc kcal={preview.kcal ?? 0} />
+            <View style={{ alignSelf: 'stretch', gap: 10 }}>
+              <MacroBar label={t('protein')} color={rings.protein} amount={preview.protein_g ?? 0} />
+              <MacroBar label={t('carbs')} color={rings.carbs} amount={preview.carbs_g ?? 0} />
+              <MacroBar label={t('fat')} color={rings.fat} amount={preview.fat_g ?? 0} />
             </View>
-            <MacroSplit protein={preview.protein_g ?? 0} carbs={preview.carbs_g ?? 0} fat={preview.fat_g ?? 0} height={10} />
-            <View style={{ flexDirection: 'row', width: '100%' }}>
-              <MacroFigure label={t('protein')} value={formatNumber(preview.protein_g ?? 0, 1, language)} color={rings.protein} />
-              <MacroFigure label={t('carbs')} value={formatNumber(preview.carbs_g ?? 0, 1, language)} color={rings.carbs} />
-              <MacroFigure label={t('fat')} value={formatNumber(preview.fat_g ?? 0, 1, language)} color={rings.fat} />
-            </View>
-            <Line label={t('calories')} value={`${formatNumber(preview.kcal ?? 0, 0, language)} ${t('kcal')}`} />
           </Glass>
         ) : null}
-
-        <AppText variant="footnote" tone="secondary">
-          {t('meals')}
-        </AppText>
-        <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>
-          {meals.map((meal) => (
-            <Chip
-              key={meal.id}
-              label={mealTitle(meal, t)}
-              selected={String(meal.id) === mealId}
-              onPress={() => setMealId(String(meal.id))}
-            />
-          ))}
-        </View>
+        {meals.length > 0 ? (
+          <SegmentedControl
+            options={meals.map((meal) => ({ id: String(meal.id), label: mealTitle(meal, t) }))}
+            value={mealId}
+            onChange={setMealId}
+          />
+        ) : null}
         {error ? (
           <AppText variant="footnote" tone="move">
             {error}
@@ -286,47 +258,38 @@ export default function AmountScreen() {
   );
 }
 
-function Chip({ label, selected, onPress }: { label: string; selected: boolean; onPress: () => void }) {
+function FoodArc({ kcal }: { kcal: number }) {
+  const size = 168;
+  const stroke = 12;
+  const r = (size - stroke) / 2;
+  const c = 2 * Math.PI * r;
+  const arc = c * 0.75;
+  const filled = arc * Math.max(0, Math.min(kcal / 600, 1));
   return (
-    <PressableScale haptic="selection" onPress={onPress} style={{ flexGrow: 1 }}>
-      <View
-        style={{
-          minHeight: 44,
-          borderRadius: radius.control,
-          borderCurve: 'continuous',
-          alignItems: 'center',
-          justifyContent: 'center',
-          paddingHorizontal: 12,
-          backgroundColor: selected ? colors.accent : colors.surface,
-        }}
-      >
-        <AppText variant="subheadline" tone={selected ? 'onAccent' : 'primary'}>
-          {label}
-        </AppText>
+    <View style={{ width: size, height: size, alignItems: 'center', justifyContent: 'center' }}>
+      <Svg width={size} height={size}>
+        <Circle cx={size / 2} cy={size / 2} r={r} stroke="rgba(255,255,255,0.08)" strokeWidth={stroke} fill="none" strokeDasharray={`${arc} ${c}`} strokeLinecap="round" rotation={135} origin={`${size / 2}, ${size / 2}`} />
+        <Circle cx={size / 2} cy={size / 2} r={r} stroke="#FA114F" strokeWidth={stroke} fill="none" strokeDasharray={`${filled} ${c}`} strokeLinecap="round" rotation={135} origin={`${size / 2}, ${size / 2}`} />
+      </Svg>
+      <View style={{ position: 'absolute', alignItems: 'center' }}>
+        <AppText variant="metricM">{Math.round(kcal)}</AppText>
+        <AppText variant="caption1" tone="secondary">kcal</AppText>
       </View>
-    </PressableScale>
-  );
-}
-
-function MacroFigure({ label, value, color }: { label: string; value: string; color: string }) {
-  return (
-    <View style={{ alignItems: 'flex-start', gap: 2, flex: 1 }}>
-      <View style={{ width: 18, height: 4, borderRadius: 99, backgroundColor: color }} />
-      <AppText variant="title3">{value}</AppText>
-      <AppText variant="caption1" tone="secondary">
-        {label}
-      </AppText>
     </View>
   );
 }
 
-function Line({ label, value }: { label: string; value: string }) {
+function MacroBar({ label, color, amount }: { label: string; color: string; amount: number }) {
+  const width = Math.max(0, Math.min(amount / 40, 1));
   return (
-    <View style={{ flexDirection: 'row', justifyContent: 'space-between' }}>
-      <AppText variant="body" tone="secondary">
-        {label}
-      </AppText>
-      <AppText variant="body">{value}</AppText>
+    <View style={{ gap: 4 }}>
+      <View style={{ flexDirection: 'row', justifyContent: 'space-between' }}>
+        <AppText variant="caption1" tone="secondary">{label}</AppText>
+        <AppText variant="caption1">{Math.round(amount)} g</AppText>
+      </View>
+      <View style={{ height: 6, borderRadius: 3, backgroundColor: 'rgba(255,255,255,0.08)' }}>
+        <View style={{ width: `${width * 100}%`, height: 6, borderRadius: 3, backgroundColor: color }} />
+      </View>
     </View>
   );
 }

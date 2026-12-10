@@ -14,7 +14,6 @@ import { formatNumber } from '@/features/units/convert';
 import { DaySwitcher } from '@/ui/day-switcher';
 import { PressableScale } from '@/ui/pressable';
 import { Glass } from '@/ui/glass';
-import { HeroBanner } from '@/ui/hero';
 import { NutrientBar } from '@/ui/nutrient-bar';
 import { AppText } from '@/ui/text';
 import { useChromeInset } from '@/ui/chrome';
@@ -69,7 +68,7 @@ export default function NutritionScreen() {
         contentInsetAdjustmentBehavior="automatic"
         contentContainerStyle={{ paddingHorizontal: space.md, paddingBottom: bottom, gap: space.lg }}
       >
-        <HeroBanner kicker={t('nutrition')} title={t('micros')} detail={formatDay(date, language)} />
+        <AppText variant="largeTitle">{t('micros')}</AppText>
         <DaySwitcher
           label={formatDay(date, language)}
           previousLabel={t('previousDay')}

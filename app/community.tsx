@@ -1,6 +1,8 @@
 import { Stack, useFocusEffect } from 'expo-router';
 import { useCallback, useState } from 'react';
 import { Platform, ScrollView, TextInput, View } from 'react-native';
+import { LinearGradient } from 'expo-linear-gradient';
+import { Dumbbell, Heart, MessageCircle } from 'lucide-react-native';
 
 import { useAuth } from '@/features/auth/session';
 import { useApp } from '@/features/state';
@@ -68,21 +70,39 @@ export default function CommunityScreen() {
               </View>
             </View>
             <AppText variant="body">{post.body}</AppText>
-            <AppText variant="footnote" tone="secondary">{t('like')}</AppText>
+            <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
+              <Dumbbell color={colors.textSecondary} size={16} strokeWidth={1.75} />
+              <AppText variant="footnote" tone="secondary">{t('train')}</AppText>
+            </View>
+            <View style={{ flexDirection: 'row', alignItems: 'center', gap: 16 }}>
+              <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
+                <Heart color="#FFFFFF" size={18} strokeWidth={1.75} />
+                <AppText variant="footnote">{t('like')}</AppText>
+              </View>
+              <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
+                <MessageCircle color={colors.textSecondary} size={18} strokeWidth={1.75} />
+                <AppText variant="footnote" tone="secondary">0</AppText>
+              </View>
+            </View>
           </Glass>
         ))}
         <Glass style={{ gap: 12 }}>
           <AppText variant="headline">{t('leaderboard')}</AppText>
-          <View style={{ flexDirection: 'row', alignItems: 'flex-end', justifyContent: 'center', gap: 12 }}>
-            {board.slice(0, 3).map((row, index) => (
-              <View key={row.username} style={{ alignItems: 'center', gap: 6 }}>
-                <View style={{ width: index === 0 ? 64 : 48, height: index === 0 ? 64 : 48, borderRadius: 32, borderWidth: 1, borderColor: index === 0 ? '#FFFFFF' : colors.hairlineStrong, alignItems: 'center', justifyContent: 'center' }}>
-                  <AppText variant="headline">{row.username.slice(0, 1)}</AppText>
+          <View style={{ flexDirection: 'row', alignItems: 'flex-end', justifyContent: 'center', gap: 16 }}>
+            {[board[1], board[0], board[2]].filter((row): row is { username: string; workouts: number } => row != null).map((row) => {
+              const place = board.findIndex((item) => item.username === row.username);
+              const metal = place === 0 ? ['#F6E27A', '#A67C2D'] : place === 1 ? ['#F4F4F5', '#8E8E93'] : ['#E7B48A', '#8C5A3C'];
+              const size = place === 0 ? 72 : 56;
+              return (
+                <View key={row.username} style={{ alignItems: 'center', gap: 6 }}>
+                  <LinearGradient colors={metal as [string, string]} style={{ width: size, height: size, borderRadius: size / 2, alignItems: 'center', justifyContent: 'center' }}>
+                    <AppText variant="headline" tone="ink">{row.username.slice(0, 1)}</AppText>
+                  </LinearGradient>
+                  <AppText variant="caption1">{row.username}</AppText>
+                  <AppText variant="caption2" tone="tertiary">{row.workouts}</AppText>
                 </View>
-                <AppText variant="caption1">{row.username}</AppText>
-                <AppText variant="caption2" tone="tertiary">{row.workouts}</AppText>
-              </View>
-            ))}
+              );
+            })}
           </View>
         </Glass>
       </ScrollView>

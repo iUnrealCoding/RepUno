@@ -154,12 +154,12 @@ export default function SettingsScreen() {
   );
 }
 
-function Row({ icon, tint, label, value, onPress }: { icon: string; tint: string; label: string; value?: string; onPress: () => void }) {
+function Row({ icon, label, value, onPress }: { icon: string; tint?: string; label: string; value?: string; onPress: () => void }) {
   return (
     <PressableScale feedback="row" haptic="selection" onPress={onPress} style={{ paddingVertical: 4 }}>
       <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12 }}>
-        <View style={{ width: 32, height: 32, borderRadius: 8, borderWidth: 1, borderColor: tint, alignItems: 'center', justifyContent: 'center' }}>
-          <AppText variant="caption1">{icon}</AppText>
+        <View style={{ width: 28, height: 28, borderRadius: 8, alignItems: 'center', justifyContent: 'center' }}>
+          <AppText variant="caption1" tone="secondary">{icon}</AppText>
         </View>
         <AppText variant="body" style={{ flex: 1 }}>{label}</AppText>
         <AppText variant="footnote" tone="secondary">{value ?? ''}</AppText>

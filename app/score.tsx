@@ -1,7 +1,7 @@
 import { Stack, useFocusEffect } from 'expo-router';
 import { useCallback, useState } from 'react';
 import { ActivityIndicator, ScrollView, View } from 'react-native';
-import Svg, { Circle, Path } from 'react-native-svg';
+import Svg, { Circle, Defs, LinearGradient, Path, Stop } from 'react-native-svg';
 
 import { unlockBadges, unlockedBadges } from '@/db/achievements';
 import { listPhotos, listWeights, listMeasurements } from '@/db/body';
@@ -44,7 +44,7 @@ export default function ScoreScreen() {
         setError(t('couldNotOpen'));
         setLoading(false);
       });
-  }, [language, profile?.kcalTarget, t]);
+  }, [profile?.kcalTarget, t]);
 
   useFocusEffect(
     useCallback(() => {
@@ -77,7 +77,7 @@ export default function ScoreScreen() {
           <Glass style={{ gap: 8 }}>
             <AppText variant="kicker" tone="secondary">{t('scoreTitle')}</AppText>
             <View style={{ height: 10, borderRadius: 5, backgroundColor: 'rgba(255,255,255,0.08)' }}>
-              <View style={{ width: `${parts.total}%`, height: 10, borderRadius: 5, backgroundColor: colors.accent }} />
+              <View style={{ width: `${parts.total}%`, height: 6, borderRadius: 3, backgroundColor: '#FFFFFF' }} />
             </View>
           </Glass>
         ) : null}
@@ -87,8 +87,8 @@ export default function ScoreScreen() {
             const name = language === 'de' ? badge.nameDe : badge.nameEn;
             return (
               <PressableScale key={`${badge.id}-${name}`} haptic="selection" accessibilityLabel={name} onPress={() => setCelebrate(name)} style={{ width: '47%' }}>
-                <Glass style={{ alignItems: 'center', gap: 6, minHeight: 132, opacity: on ? 1 : 0.85, borderColor: on ? colors.accent : undefined }}>
-                  <Medal earned={on} />
+                <Glass style={{ alignItems: 'center', gap: 6, minHeight: 132, opacity: on ? 1 : 0.55 }}>
+                  <Medal earned={on} seed={badge.id} />
                   <AppText variant="caption1" style={{ textAlign: 'center' }}>{name}</AppText>
                   <AppText variant="caption2" tone="tertiary" style={{ textAlign: 'center' }}>{requirement(badge.id, language)}</AppText>
                 </Glass>
@@ -100,7 +100,7 @@ export default function ScoreScreen() {
       {celebrate ? (
         <PressableScale haptic="none" onPress={() => setCelebrate(null)} style={overlay}>
           <Glass style={{ alignItems: 'center', gap: space.sm }}>
-            <AppText variant="title1">🏅</AppText>
+            <Medal earned seed="celebrate" />
             <AppText variant="title2">{celebrate}</AppText>
             <AppText variant="footnote" tone="secondary">{t('badgeUnlocked')}</AppText>
           </Glass>
@@ -110,14 +110,23 @@ export default function ScoreScreen() {
   );
 }
 
-function Medal({ earned }: { earned: boolean }) {
-  const metal = earned ? '#FFD60A' : 'rgba(255,255,255,0.45)';
+function Medal({ earned, seed }: { earned: boolean; seed: string }) {
+  const id = `medal-${seed}`;
+  const tone = seed.length % 3;
+  const top = !earned ? '#3A3A3C' : tone === 0 ? '#F6E27A' : tone === 1 ? '#F5F5F7' : '#E7B48A';
+  const bottom = !earned ? '#1C1C1E' : tone === 0 ? '#A67C2D' : tone === 1 ? '#8E8E93' : '#8C5A3C';
   return (
     <Svg width={48} height={48} viewBox="0 0 48 48">
-      <Path d="M16 4h6l2 10h-10z" fill={earned ? '#FF375F' : 'transparent'} stroke={metal} strokeWidth={1.6} />
-      <Path d="M26 4h6l-2 10h-6z" fill={earned ? '#1EE4E1' : 'transparent'} stroke={metal} strokeWidth={1.6} />
-      <Circle cx="24" cy="30" r="12" fill={earned ? 'rgba(255,214,10,0.18)' : 'transparent'} stroke={metal} strokeWidth={2} />
-      <Circle cx="24" cy="30" r="6" fill="none" stroke={metal} strokeWidth={1.4} />
+      <Defs>
+        <LinearGradient id={id} x1="0" y1="0" x2="0" y2="1">
+          <Stop offset="0" stopColor={top} />
+          <Stop offset="1" stopColor={bottom} />
+        </LinearGradient>
+      </Defs>
+      <Path d="M16 4h6l2 10h-10z" fill={`url(#${id})`} />
+      <Path d="M26 4h6l-2 10h-6z" fill={`url(#${id})`} opacity={0.85} />
+      <Circle cx="24" cy="30" r="12" fill={`url(#${id})`} />
+      <Circle cx="24" cy="30" r="6" fill="none" stroke="#000" strokeWidth={1.2} opacity={0.35} />
     </Svg>
   );
 }

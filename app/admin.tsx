@@ -7,9 +7,7 @@ import { useAuth } from '@/features/auth/session';
 import { useApp } from '@/features/state';
 import { supabase } from '@/features/supabase/client';
 import { Button } from '@/ui/button';
-import { SectionHeader } from '@/ui/brand';
 import { Glass } from '@/ui/glass';
-import { HeroBanner } from '@/ui/hero';
 import { AppText } from '@/ui/text';
 import { colors, space } from '@/ui/theme';
 
@@ -53,10 +51,10 @@ export default function AdminScreen() {
 
   return (
     <>
-      <Stack.Title large>{t('admin')}</Stack.Title>
-      <ScrollView contentInsetAdjustmentBehavior="automatic" keyboardShouldPersistTaps="handled" contentContainerStyle={{ paddingHorizontal: space.md, paddingBottom: space.xxl, gap: space.md }}>
-        <HeroBanner kicker={t('admin')} title={t('aiSettings')} detail={t('aiSettingsNote')} />
-        <SectionHeader title={t('aiSettings')} />
+      <Stack.Screen options={{ title: '', headerLargeTitle: false }} />
+      <ScrollView contentInsetAdjustmentBehavior="automatic" keyboardShouldPersistTaps="handled" contentContainerStyle={{ paddingHorizontal: space.lg, paddingBottom: space.xxl, gap: space.lg }}>
+        <AppText variant="largeTitle">{t('admin')}</AppText>
+        <AppText variant="footnote" tone="secondary">{t('aiSettings')}</AppText>
         <Glass>
           <View style={{ flexDirection: 'row', justifyContent: 'space-between', minHeight: 44, alignItems: 'center' }}>
             <AppText variant="body">{t('provider')}</AppText>
@@ -70,24 +68,24 @@ export default function AdminScreen() {
         <Glass style={{ gap: space.sm }}>
           <AppText variant="headline">{t('aiSettings')}</AppText>
           <AppText variant="footnote" tone="secondary">{t('aiSettingsNote')}</AppText>
-          <IconField icon="✦" value={settings.provider} onChangeText={(provider) => setSettings({ ...settings, provider })} placeholder="gemini" autoCapitalize="none" />
-          <IconField icon="◇" value={settings.model} onChangeText={(model) => setSettings({ ...settings, model })} placeholder="gemini-3.5-flash-lite" autoCapitalize="none" />
-          <IconField icon="⎘" value={settings.compat_base_url ?? ''} onChangeText={(compat_base_url) => setSettings({ ...settings, compat_base_url })} placeholder={t('compatUrl')} autoCapitalize="none" />
+          <Field value={settings.provider} onChangeText={(provider) => setSettings({ ...settings, provider })} placeholder="gemini" autoCapitalize="none" />
+          <Field value={settings.model} onChangeText={(model) => setSettings({ ...settings, model })} placeholder="gemini-3.5-flash-lite" autoCapitalize="none" />
+          <Field value={settings.compat_base_url ?? ''} onChangeText={(compat_base_url) => setSettings({ ...settings, compat_base_url })} placeholder={t('compatUrl')} autoCapitalize="none" />
           <Button label={t('save')} onPress={() => void save()} />
         </Glass>
-        <SectionHeader title={t('openReports')} />
+        <AppText variant="footnote" tone="secondary">{t('openReports')}</AppText>
         <Glass>
           <View style={{ flexDirection: 'row', justifyContent: 'space-between', minHeight: 44, alignItems: 'center' }}>
             <AppText variant="body">{t('openReports')}</AppText>
             <AppText variant="title3">{reports}</AppText>
           </View>
         </Glass>
-        <SectionHeader title={t('exerciseMedia')} />
+        <AppText variant="footnote" tone="secondary">{t('exerciseMedia')}</AppText>
         <Glass style={{ gap: space.sm }}>
           <AppText variant="headline">{t('exerciseMedia')}</AppText>
           <AppText variant="footnote" tone="secondary">{t('exerciseMediaNote')}</AppText>
-          <IconField icon="▣" value={exerciseId} onChangeText={setExerciseId} placeholder={t('exerciseId')} autoCapitalize="none" />
-          <IconField icon="▶" value={mediaUrl} onChangeText={setMediaUrl} placeholder="https://" autoCapitalize="none" />
+          <Field value={exerciseId} onChangeText={setExerciseId} placeholder={t('exerciseId')} autoCapitalize="none" />
+          <Field value={mediaUrl} onChangeText={setMediaUrl} placeholder="https://" autoCapitalize="none" />
           <Button
             label={t('save')}
             onPress={() => {
@@ -107,11 +105,8 @@ export default function AdminScreen() {
   );
 }
 
-function IconField({ icon, ...props }: TextInputProps & { icon: string }) {
+function Field(props: TextInputProps) {
   return (
-    <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10, backgroundColor: colors.surface, borderRadius: 16, paddingHorizontal: 14, minHeight: 52, borderWidth: 1, borderColor: colors.separator }}>
-      <AppText variant="body" tone="accent">{icon}</AppText>
-      <TextInput {...props} placeholderTextColor={colors.textTertiary} style={{ flex: 1, color: colors.textPrimary, fontSize: 17, height: 44 }} />
-    </View>
+    <TextInput {...props} placeholderTextColor={colors.textTertiary} style={{ color: colors.textPrimary, fontSize: 17, minHeight: 48, borderRadius: 14, paddingHorizontal: 14, backgroundColor: colors.surface }} />
   );
 }

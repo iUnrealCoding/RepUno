@@ -20,7 +20,6 @@ const EMPTY: CheckIn = { sleepHours: 7, sleepQuality: 3, stress: 2, energy: 3, s
 export default function RecoverScreen() {
   const { t } = useApp();
   const [form, setForm] = useState<CheckIn>(EMPTY);
-  const [muscles, setMuscles] = useState<Record<string, string>>({});
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [sheet, setSheet] = useState(false);
@@ -30,7 +29,7 @@ export default function RecoverScreen() {
   const load = useCallback(() => {
     setError(null);
     void Promise.all([getCheckIn(today), lastTrainedByMuscle(), listCheckIns(14)])
-      .then(([saved, trained, history]) => {
+      .then(([saved, , history]) => {
         if (history.length > 1) setSleep(history.map((row) => row.sleepHours));
         if (saved) {
           setForm({
@@ -41,7 +40,6 @@ export default function RecoverScreen() {
             soreness: saved.soreness,
           });
         }
-        setMuscles(trained);
         setLoading(false);
       })
       .catch(() => {
@@ -154,7 +152,7 @@ function Slider({ label, low, high, value, min, max, onChange }: { label: string
         <AppText variant="footnote" tone="secondary">{value}</AppText>
       </View>
       <View style={{ height: 28, borderRadius: 14, backgroundColor: 'rgba(255,255,255,0.08)', justifyContent: 'center' }}>
-        <View style={{ width: `${Math.max(8, ratio * 100)}%`, height: 28, borderRadius: 14, backgroundColor: colors.accent }} />
+        <View style={{ width: `${Math.max(8, ratio * 100)}%`, height: 28, borderRadius: 14, backgroundColor: '#FFFFFF' }} />
       </View>
       <View style={{ flexDirection: 'row', justifyContent: 'space-between' }}>
         <AppText variant="caption1">{low}</AppText>

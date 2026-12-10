@@ -1,13 +1,12 @@
 import { Stack } from 'expo-router';
 import { useEffect, useState } from 'react';
-import { Platform, ScrollView, TextInput, View, type TextInputProps } from 'react-native';
+import { Platform, ScrollView, TextInput, type TextInputProps } from 'react-native';
 
 import { useAuth } from '@/features/auth/session';
 import { useApp } from '@/features/state';
 import { supabase } from '@/features/supabase/client';
 import { Button } from '@/ui/button';
 import { Glass } from '@/ui/glass';
-import { HeroBanner } from '@/ui/hero';
 import { AppText } from '@/ui/text';
 import { colors, space } from '@/ui/theme';
 
@@ -39,18 +38,17 @@ export default function TrainerScreen() {
     <>
       <Stack.Screen options={{ headerLargeTitle: false, title: '' }} />
       <ScrollView contentInsetAdjustmentBehavior="automatic" keyboardShouldPersistTaps="handled" contentContainerStyle={{ paddingHorizontal: space.md, paddingBottom: space.xxl, gap: space.md }}>
-        <HeroBanner kicker={t('trainer')} title={t('trainer')} detail={t('assignProgram')} />
+        <AppText variant="largeTitle">{t('trainer')}</AppText>
         {clients.length === 0 ? (
-          <Glass style={{ alignItems: 'center', gap: 8, paddingVertical: 28 }}>
-            <AppText variant="largeTitle">👥</AppText>
+          <Glass>
             <AppText variant="title3">{t('noClients')}</AppText>
             <AppText variant="footnote" tone="secondary">{t('programNotes')}</AppText>
           </Glass>
         ) : null}
         {error ? <AppText variant="footnote" tone="move">{error}</AppText> : null}
         <Glass style={{ gap: space.sm }}>
-          <IconField icon="@" value={clientId} onChangeText={setClientId} placeholder={t('clientId')} autoCapitalize="none" />
-          <IconField icon="✎" value={note} onChangeText={setNote} placeholder={t('programNotes')} />
+          <Field value={clientId} onChangeText={setClientId} placeholder={t('clientId')} autoCapitalize="none" />
+          <Field value={note} onChangeText={setNote} placeholder={t('programNotes')} />
           <Button
             label={t('assignProgram')}
             onPress={() => {
@@ -73,11 +71,8 @@ export default function TrainerScreen() {
   );
 }
 
-function IconField({ icon, ...props }: TextInputProps & { icon: string }) {
+function Field(props: TextInputProps) {
   return (
-    <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10, backgroundColor: colors.surface, borderRadius: 16, paddingHorizontal: 14, minHeight: 52, borderWidth: 1, borderColor: colors.separator }}>
-      <AppText variant="body" tone="accent">{icon}</AppText>
-      <TextInput {...props} placeholderTextColor={colors.textTertiary} style={{ flex: 1, color: colors.textPrimary, fontSize: 17, height: 44 }} />
-    </View>
+    <TextInput {...props} placeholderTextColor={colors.textTertiary} style={{ color: colors.textPrimary, fontSize: 17, minHeight: 48, borderRadius: 14, paddingHorizontal: 14, backgroundColor: colors.surface }} />
   );
 }

@@ -7,7 +7,6 @@ import { useApp } from '@/features/state';
 import { Button } from '@/ui/button';
 import { InfoDisclosure } from '@/ui/brand';
 import { Glass } from '@/ui/glass';
-import { HeroBanner } from '@/ui/hero';
 import { PressableScale } from '@/ui/pressable';
 import { AppText } from '@/ui/text';
 import { colors, space } from '@/ui/theme';
@@ -47,7 +46,8 @@ export default function RemindersScreen() {
     <>
       <Stack.Screen options={{ headerLargeTitle: false, title: '' }} />
       <ScrollView contentInsetAdjustmentBehavior="automatic" contentContainerStyle={{ paddingHorizontal: space.md, paddingBottom: space.xxl, gap: space.md }}>
-        <HeroBanner kicker={t('profile')} title={t('reminders')} detail={t('remindShort')} />
+        <AppText variant="largeTitle">{t('reminders')}</AppText>
+        <AppText variant="footnote" tone="secondary">{t('remindShort')}</AppText>
         {loading ? <ActivityIndicator color={colors.textSecondary} /> : null}
         {error ? (
           <Glass>
@@ -55,10 +55,11 @@ export default function RemindersScreen() {
             <Button label={t('retry')} onPress={load} />
           </Glass>
         ) : null}
-        {rows.map((row) => (
-          <Glass key={row.id} style={{ gap: space.sm }}>
+        <Glass style={{ gap: 0 }} padded={false}>
+        {rows.map((row, index) => (
+          <View key={row.id} style={{ gap: space.sm, padding: space.lg, borderTopWidth: index === 0 ? 0 : 1, borderTopColor: colors.hairline }}>
             <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' }}>
-              <AppText variant="title3">{row.id === 'workout' ? '🏋️' : row.id === 'meals' ? '🥗' : '⚖️'} {copy[row.id]}</AppText>
+              <AppText variant="body">{copy[row.id]}</AppText>
               <PressableScale
                 haptic="selection"
                 accessibilityLabel={row.enabled ? t('on') : t('off')}
@@ -68,8 +69,8 @@ export default function RemindersScreen() {
                   void saveReminder(next, copy[row.id]);
                 }}
               >
-                <View style={{ width: 52, height: 32, borderRadius: 16, backgroundColor: row.enabled ? colors.accent : colors.separator, justifyContent: 'center', paddingHorizontal: 3 }}>
-                  <View style={{ width: 26, height: 26, borderRadius: 13, backgroundColor: '#FFFFFF', alignSelf: row.enabled ? 'flex-end' : 'flex-start' }} />
+                <View style={{ width: 52, height: 32, borderRadius: 16, backgroundColor: row.enabled ? '#FFFFFF' : colors.surfaceElevated, justifyContent: 'center', paddingHorizontal: 3 }}>
+                  <View style={{ width: 26, height: 26, borderRadius: 13, backgroundColor: row.enabled ? '#000000' : '#FFFFFF', alignSelf: row.enabled ? 'flex-end' : 'flex-start' }} />
                 </View>
               </PressableScale>
             </View>
@@ -82,8 +83,9 @@ export default function RemindersScreen() {
                 <AppText variant="title3">+</AppText>
               </PressableScale>
             </View>
-          </Glass>
+          </View>
         ))}
+        </Glass>
         <InfoDisclosure label={t('about')} body={t('remindNote')} />
       </ScrollView>
     </>

@@ -7,7 +7,9 @@ import { useAuth } from '@/features/auth/session';
 import { useApp } from '@/features/state';
 import { supabase } from '@/features/supabase/client';
 import { Button } from '@/ui/button';
-import { HeroBanner } from '@/ui/hero';
+import { Glass } from '@/ui/glass';
+import { PhotoCard, photos } from '@/ui/photo';
+import { PressableScale } from '@/ui/pressable';
 import { AppText } from '@/ui/text';
 import { colors, space } from '@/ui/theme';
 
@@ -49,24 +51,29 @@ export default function AccountScreen() {
 
   return (
     <>
-      <Stack.Title large>{t('account')}</Stack.Title>
-      <ScrollView contentInsetAdjustmentBehavior="automatic" keyboardShouldPersistTaps="handled" contentContainerStyle={{ paddingHorizontal: space.md, paddingBottom: space.xxl, gap: space.md }}>
-        <HeroBanner kicker={t('profile')} title={t('account')} detail={auth.email ?? t('guest')} />
+      <Stack.Screen options={{ headerShown: false }} />
+      <ScrollView keyboardShouldPersistTaps="handled" contentContainerStyle={{ paddingHorizontal: space.lg, paddingBottom: space.xxl, gap: space.lg }}>
+        <PhotoCard source={photos.coach} height={280}>
+          <AppText variant="kicker">UnoRep</AppText>
+          <AppText variant="title1">{t('account')}</AppText>
+          <AppText variant="footnote">{auth.email ?? t('guest')}</AppText>
+        </PhotoCard>
         {auth.session ? (
-          <>
+          <Glass style={{ gap: 4 }}>
+            <AppText variant="headline">{auth.email}</AppText>
             <Button label={t('syncUp')} onPress={() => void syncNow()} />
-            <Button label={t('syncDown')} variant="secondary" onPress={() => void pullNow()} />
-            <Button label={t('signOut')} variant="secondary" onPress={() => void auth.signOut()} />
-            <Button label={t('deleteAccount')} variant="secondary" onPress={() => void auth.deleteAccount().then((error) => setMessage(error))} />
-          </>
+            <TextLink label={t('syncDown')} onPress={() => void pullNow()} />
+            <TextLink label={t('signOut')} onPress={() => void auth.signOut()} />
+            <TextLink label={t('deleteAccount')} onPress={() => void auth.deleteAccount().then((error) => setMessage(error))} />
+          </Glass>
         ) : (
-          <>
+          <View style={{ gap: space.md }}>
             {mode === 'email' ? (
-              <IconField icon="✉" value={email} onChangeText={setEmail} autoCapitalize="none" keyboardType="email-address" placeholder={t('email')} />
+              <Field value={email} onChangeText={setEmail} autoCapitalize="none" keyboardType="email-address" placeholder={t('email')} />
             ) : (
-              <IconField icon="@" value={username} onChangeText={setUsername} autoCapitalize="none" placeholder={t('username')} />
+              <Field value={username} onChangeText={setUsername} autoCapitalize="none" placeholder={t('username')} />
             )}
-            <IconField icon="●" value={password} onChangeText={setPassword} secureTextEntry placeholder={t('password')} />
+            <Field value={password} onChangeText={setPassword} secureTextEntry placeholder={t('password')} />
             <Button
               label={t('signIn')}
               onPress={() => {
@@ -74,15 +81,11 @@ export default function AccountScreen() {
                 void run.then((error) => setMessage(error));
               }}
             />
-            <Button label={t('guest')} variant="plain" onPress={() => router.back()} />
-            <Button
-              label={t('signUp')}
-              variant="secondary"
-              onPress={() => void auth.signUp(email, password, username).then((error) => setMessage(error ?? t('verifyEmail')))}
-            />
-            <Button label={t('forgotPassword')} variant="secondary" onPress={() => void auth.resetPassword(email).then((error) => setMessage(error ?? t('resetSent')))} />
-            <Button label={mode === 'email' ? t('useUsername') : t('useEmail')} variant="secondary" onPress={() => setMode(mode === 'email' ? 'username' : 'email')} />
-          </>
+            <TextLink label={t('signUp')} onPress={() => void auth.signUp(email, password, username).then((error) => setMessage(error ?? t('verifyEmail')))} />
+            <TextLink label={t('forgotPassword')} onPress={() => void auth.resetPassword(email).then((error) => setMessage(error ?? t('resetSent')))} />
+            <TextLink label={mode === 'email' ? t('useUsername') : t('useEmail')} onPress={() => setMode(mode === 'email' ? 'username' : 'email')} />
+            <TextLink label={t('guest')} onPress={() => router.back()} />
+          </View>
         )}
         {message ? <AppText variant="footnote" tone="secondary">{message}</AppText> : null}
       </ScrollView>
@@ -90,11 +93,20 @@ export default function AccountScreen() {
   );
 }
 
-function IconField({ icon, ...props }: TextInputProps & { icon: string }) {
+function Field(props: TextInputProps) {
   return (
-    <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10, backgroundColor: colors.surface, borderRadius: 16, paddingHorizontal: 14, minHeight: 52, borderWidth: 1, borderColor: colors.separator }}>
-      <AppText variant="body" tone="accent">{icon}</AppText>
-      <TextInput {...props} placeholderTextColor={colors.textTertiary} style={{ flex: 1, color: colors.textPrimary, fontSize: 17, height: 44 }} />
-    </View>
+    <TextInput
+      {...props}
+      placeholderTextColor={colors.textTertiary}
+      style={{ color: colors.textPrimary, fontSize: 17, minHeight: 52, borderRadius: 16, paddingHorizontal: 16, backgroundColor: 'rgba(255,255,255,0.06)' }}
+    />
+  );
+}
+
+function TextLink({ label, onPress }: { label: string; onPress: () => void }) {
+  return (
+    <PressableScale haptic="selection" onPress={onPress} style={{ minHeight: 44, justifyContent: 'center' }}>
+      <AppText variant="body" tone="secondary" style={{ textAlign: 'center' }}>{label}</AppText>
+    </PressableScale>
   );
 }

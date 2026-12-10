@@ -21,8 +21,8 @@ export function EmptyArt({ kind = 'log' }: { kind?: 'log' | 'people' | 'search' 
   const glyph = kind === 'people' ? 'M16 20a6 6 0 1 0 0-12 6 6 0 0 0 0 12zm16-2a5 5 0 1 0 0-10 5 5 0 0 0 0 10zM6 36c1-8 6-12 10-12s9 4 10 12m6-14c5 0 10 3 11 12' : kind === 'search' ? 'M20 34a14 14 0 1 1 0-28 14 14 0 0 1 0 28zm10 2 8 8' : kind === 'camera' ? 'M8 16h6l3-4h10l3 4h6v20H8zM24 32a7 7 0 1 0 0-14 7 7 0 0 0 0 14z' : 'M10 14h28v22H10zm6 6h8m-8 6h16';
   return (
     <Svg width={72} height={72} viewBox="0 0 48 48">
-      <Circle cx="24" cy="24" r="22" fill="rgba(255,55,95,0.12)" />
-      <Path d={glyph} stroke="#FF375F" strokeWidth="2" fill="none" strokeLinecap="round" strokeLinejoin="round" />
+      <Circle cx="24" cy="24" r="22" fill="none" stroke="rgba(255,255,255,0.14)" />
+      <Path d={glyph} stroke="#FFFFFF" strokeWidth="2" fill="none" strokeLinecap="round" strokeLinejoin="round" />
     </Svg>
   );
 }
@@ -43,7 +43,7 @@ export function SectionHeader({ title, action, onAction }: { title: string; acti
 export function InfoDisclosure({ label, body }: { label: string; body: string }) {
   return (
     <View style={{ gap: space.xxs, padding: space.md, borderRadius: 16, borderWidth: 1, borderColor: colors.separator }}>
-      <AppText variant="caption1" tone="accent">{label}</AppText>
+      <AppText variant="caption1" tone="secondary">{label}</AppText>
       <AppText variant="caption1" tone="tertiary">{body}</AppText>
     </View>
   );

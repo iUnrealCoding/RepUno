@@ -70,8 +70,8 @@ export function SegmentedControl<T extends string>({ options, value, onChange }:
         const selected = option.id === value;
         return (
           <PressableScale key={option.id} haptic="selection" onPress={() => onChange(option.id)} style={{ flex: 1 }}>
-            <View style={{ minHeight: 36, borderRadius: 12, alignItems: 'center', justifyContent: 'center', backgroundColor: selected ? colors.accent : 'transparent' }}>
-              <AppText variant="footnote" tone={selected ? 'onAccent' : 'primary'}>{option.label}</AppText>
+            <View style={{ minHeight: 36, borderRadius: 12, alignItems: 'center', justifyContent: 'center', backgroundColor: selected ? '#FFFFFF' : 'transparent' }}>
+              <AppText variant="footnote" tone={selected ? 'ink' : 'primary'}>{option.label}</AppText>
             </View>
           </PressableScale>
         );

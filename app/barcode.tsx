@@ -1,7 +1,8 @@
 import { CameraView, useCameraPermissions } from 'expo-camera';
 import { router, useLocalSearchParams } from 'expo-router';
 import { useEffect, useState } from 'react';
-import { View } from 'react-native';
+import { View, type ViewStyle } from 'react-native';
+import { ScanLine } from 'lucide-react-native';
 import Animated, { useAnimatedStyle, useSharedValue, withRepeat, withTiming } from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
@@ -38,12 +39,18 @@ export default function BarcodeScreen() {
   if (!permission?.granted) {
     return (
       <View style={{ flex: 1, backgroundColor: colors.canvas, padding: space.lg, justifyContent: 'center', paddingBottom: insets.bottom + space.lg, gap: space.md, alignItems: 'center' }}>
-        <View style={{ width: 120, height: 120, borderRadius: 28, borderWidth: 2, borderColor: colors.accent, alignItems: 'center', justifyContent: 'center' }}>
-          <AppText variant="largeTitle">▦</AppText>
+        <View style={{ width: 160, height: 160, alignItems: 'center', justifyContent: 'center' }}>
+          <ScanLine color="#FFFFFF" size={36} strokeWidth={1.75} />
+          <Bracket style={{ top: 0, left: 0, borderTopWidth: 2, borderLeftWidth: 2 }} />
+          <Bracket style={{ top: 0, right: 0, borderTopWidth: 2, borderRightWidth: 2 }} />
+          <Bracket style={{ bottom: 0, left: 0, borderBottomWidth: 2, borderLeftWidth: 2 }} />
+          <Bracket style={{ bottom: 0, right: 0, borderBottomWidth: 2, borderRightWidth: 2 }} />
         </View>
         <AppText variant="title2">{t('cameraPermission')}</AppText>
         <Button label={t('allowCamera')} onPress={() => void request()} />
-        <Button label={t('close')} variant="secondary" onPress={() => router.back()} />
+        <PressableScale haptic="selection" onPress={() => router.back()} style={{ minHeight: 44, justifyContent: 'center' }}>
+          <AppText variant="body" tone="secondary">{t('close')}</AppText>
+        </PressableScale>
       </View>
     );
   }
@@ -82,15 +89,23 @@ export default function BarcodeScreen() {
   );
 }
 
+function Bracket({ style }: { style: ViewStyle }) {
+  return <View style={[{ position: 'absolute', width: 28, height: 28, borderColor: '#FFFFFF' }, style]} />;
+}
+
 function Reticle() {
   const shift = useSharedValue(0);
   useEffect(() => {
     shift.set(withRepeat(withTiming(1, { duration: 1400 }), -1, true));
   }, [shift]);
-  const line = useAnimatedStyle(() => ({ transform: [{ translateY: shift.get() * 180 }] }));
+  const line = useAnimatedStyle(() => ({ transform: [{ translateY: shift.get() * 160 }] }));
   return (
-    <View pointerEvents="none" style={{ position: 'absolute', top: '28%', alignSelf: 'center', width: 240, height: 240, borderRadius: 28, borderWidth: 1, borderColor: colors.onAccent, zIndex: 1 }}>
-      <Animated.View style={[{ position: 'absolute', left: 16, right: 16, height: 2, backgroundColor: colors.move }, line]} />
+    <View pointerEvents="none" style={{ position: 'absolute', top: '28%', alignSelf: 'center', width: 240, height: 240, zIndex: 1 }}>
+      <Bracket style={{ top: 0, left: 0, borderTopWidth: 3, borderLeftWidth: 3 }} />
+      <Bracket style={{ top: 0, right: 0, borderTopWidth: 3, borderRightWidth: 3 }} />
+      <Bracket style={{ bottom: 0, left: 0, borderBottomWidth: 3, borderLeftWidth: 3 }} />
+      <Bracket style={{ bottom: 0, right: 0, borderBottomWidth: 3, borderRightWidth: 3 }} />
+      <Animated.View style={[{ position: 'absolute', left: 24, right: 24, top: 28, height: 2, backgroundColor: '#FFFFFF' }, line]} />
     </View>
   );
 }
