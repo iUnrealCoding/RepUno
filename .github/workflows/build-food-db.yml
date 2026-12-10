@@ -63,6 +63,9 @@ jobs:
           zstd -10 -k data/out/generic.sqlite -o data/out/generic.sqlite.zst
           ls -lh data/out
 
+      - name: Write the checksum manifest
+        run: python3 scripts/write_food_manifest.py "${{ steps.tag.outputs.tag }}" data/out
+
       - name: Publish GitHub Release
         uses: softprops/action-gh-release@v2
         with:
@@ -79,6 +82,7 @@ jobs:
             data/out/generic.sqlite.zst
             data/out/off_de.stats.json
             data/out/generic.stats.json
+            data/out/food-db.json
           make_latest: false
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}

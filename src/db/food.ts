@@ -1,3 +1,4 @@
+import * as Crypto from 'expo-crypto';
 import { Directory, DownloadTask, File, Paths } from 'expo-file-system';
 import {
   defaultDatabaseDirectory,
@@ -12,8 +13,9 @@ import { samePreparedFood } from '../features/food/prep';
 import type { Lang } from '../features/i18n/strings';
 import { nutrientsFromOff, rowsToNutrients } from '../features/nutrition/map-food';
 import { foldSearch, ftsPrefixQuery, trigramQuery } from '../features/search/normalize';
+import { FOOD_MANIFEST_URL, checksumMatches, parseFoodManifest, type FoodDbManifest } from '../features/remote/food-manifest';
 import { bundledFoodBuild } from './bundled-build';
-import { shouldReplaceFoodDatabase } from './food-version';
+import { isNewerFoodBuild, shouldReplaceFoodDatabase } from './food-version';
 import { GENERIC_DATABASE, OFF_DATABASE } from './names';
 import { findCustomByBarcode, listCustomFoods } from './user';
 import type { CatalogSource, FoodDetail, FoodHit } from './types';
@@ -144,9 +146,53 @@ export async function lookupBarcode(code: string, lang: Lang): Promise<FoodDetai
   return null;
 }
 
+type FoodRelease = {
+  tag_name?: string;
+  assets?: { name?: string; browser_download_url?: string }[];
+};
+
 export async function downloadFoodDatabases(
   onProgress: (label: 'downloading' | 'unpacking', fraction: number) => void,
-): Promise<void> {
+  options?: { onlyIfNewer?: boolean },
+): Promise<boolean> {
+  const release = await latestFoodRelease();
+  const tag = release.tag_name ?? '';
+  const manifest = await resolveFoodManifest(release);
+  if (!manifest) {
+    if (options?.onlyIfNewer) return false;
+    throw new Error('No checksum manifest for this food database.');
+  }
+  if (options?.onlyIfNewer) {
+    const builds = await installedFoodBuilds();
+    const newer = builds.some((build) => isNewerFoodBuild(manifest.tag, build));
+    if (!newer) return false;
+  }
+
+  const offGz = await downloadGzip(manifest.off.url, 'off_de.sqlite.gz', (fraction) => onProgress('downloading', fraction / 2));
+  await assertChecksum(offGz, manifest.off.sha256, 'off_de');
+  const genericGz = await downloadGzip(manifest.generic.url, 'generic.sqlite.gz', (fraction) =>
+    onProgress('downloading', 0.5 + fraction / 2),
+  );
+  await assertChecksum(genericGz, manifest.generic.sha256, 'generic');
+  onProgress('unpacking', 1);
+  const offBytes = await inflate(offGz);
+  const genericBytes = await inflate(genericGz);
+  await replaceDatabase(OFF_DB, offBytes);
+  await replaceDatabase(GENERIC_DB, genericBytes);
+  await stampBuild(OFF_DB, tag);
+  await stampBuild(GENERIC_DB, tag);
+  resetFoodDatabases();
+  const kind = await prepareFoodDatabases();
+  if (kind !== 'full') throw new Error('Downloaded databases did not open as a full set.');
+  return true;
+}
+
+export async function installedFoodBuilds(): Promise<(string | null)[]> {
+  const [off, generic] = await Promise.all([offDatabase(), genericDatabase()]);
+  return [off ? await readMeta(off, 'build') : null, generic ? await readMeta(generic, 'build') : null];
+}
+
+async function latestFoodRelease(): Promise<FoodRelease> {
   const response = await fetch(`https://api.github.com/repos/${REPO}/releases?per_page=20`, {
     headers: {
       Accept: 'application/vnd.github+json',
@@ -154,25 +200,45 @@ export async function downloadFoodDatabases(
     },
   });
   if (!response.ok) throw new Error(`GitHub releases returned ${response.status}`);
-  const releases = (await response.json()) as { tag_name?: string; assets?: { name?: string; browser_download_url?: string }[] }[];
+  const releases = (await response.json()) as FoodRelease[];
   const release = releases.find((item) => item.tag_name?.startsWith('fooddb-'));
-  const assets = release?.assets ?? [];
-  const offUrl = assets.find((asset) => asset.name === 'off_de.sqlite.gz')?.browser_download_url;
-  const genericUrl = assets.find((asset) => asset.name === 'generic.sqlite.gz')?.browser_download_url;
-  if (!offUrl || !genericUrl) throw new Error('No fooddb release with database assets yet.');
+  if (!release?.tag_name) throw new Error('No fooddb release yet.');
+  return release;
+}
 
-  const offGz = await downloadGzip(offUrl, 'off_de.sqlite.gz', (fraction) => onProgress('downloading', fraction / 2));
-  const genericGz = await downloadGzip(genericUrl, 'generic.sqlite.gz', (fraction) =>
-    onProgress('downloading', 0.5 + fraction / 2),
+async function resolveFoodManifest(release: FoodRelease): Promise<FoodDbManifest | null> {
+  const tag = release.tag_name ?? '';
+  const asset = release.assets?.find((item) => item.name === 'food-db.json');
+  if (asset?.browser_download_url) {
+    const parsed = await fetchManifest(asset.browser_download_url, tag);
+    if (parsed) return parsed;
+  }
+  return fetchManifest(FOOD_MANIFEST_URL, tag);
+}
+
+async function fetchManifest(url: string, tag: string): Promise<FoodDbManifest | null> {
+  try {
+    const response = await fetch(url, { headers: { Accept: 'application/json', 'User-Agent': 'RepUno' } });
+    if (!response.ok) return null;
+    return parseFoodManifest(await response.json(), tag);
+  } catch {
+    return null;
+  }
+}
+
+async function assertChecksum(bytes: Uint8Array, expected: string, name: string): Promise<void> {
+  const digest = await Crypto.digest(Crypto.CryptoDigestAlgorithm.SHA256, Uint8Array.from(bytes));
+  const actual = [...new Uint8Array(digest)].map((byte) => byte.toString(16).padStart(2, '0')).join('');
+  if (!checksumMatches(actual, expected)) throw new Error(`${name} checksum did not match.`);
+}
+
+async function stampBuild(name: string, tag: string): Promise<void> {
+  const db = await openDatabaseAsync(name);
+  await db.runAsync(
+    "INSERT INTO db_meta (key, value) VALUES ('build', ?) ON CONFLICT(key) DO UPDATE SET value = excluded.value",
+    tag,
   );
-  onProgress('unpacking', 1);
-  const offBytes = await inflate(offGz);
-  const genericBytes = await inflate(genericGz);
-  await replaceDatabase(OFF_DB, offBytes);
-  await replaceDatabase(GENERIC_DB, genericBytes);
-  resetFoodDatabases();
-  const kind = await prepareFoodDatabases();
-  if (kind !== 'full') throw new Error('Downloaded databases did not open as a full set.');
+  await db.closeAsync();
 }
 
 async function offDatabase(): Promise<SQLiteDatabase | null> {

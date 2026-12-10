@@ -14,7 +14,14 @@
       "icon": "./assets/icon.png",
       "infoPlist": {
         "CADisableMinimumFrameDurationOnPhone": true,
-        "ITSAppUsesNonExemptEncryption": false
+        "ITSAppUsesNonExemptEncryption": false,
+        "NSCameraUsageDescription": "RepUno uses the camera to scan barcodes and to take progress photos.",
+        "NSPhotoLibraryUsageDescription": "RepUno reads photos you choose for progress pictures.",
+        "NSPhotoLibraryAddUsageDescription": "RepUno saves progress photos to your photo library when you ask it to.",
+        "NSMicrophoneUsageDescription": "RepUno uses the microphone only when you record a voice note.",
+        "NSMotionUsageDescription": "RepUno reads motion and step data to track training.",
+        "NSFaceIDUsageDescription": "RepUno uses Face ID to unlock the app.",
+        "NSLocationWhenInUseUsageDescription": "RepUno uses your location only while the app is open, for outdoor training."
       }
     },
     "android": {
@@ -42,22 +49,87 @@
         }
       ],
       "expo-sqlite",
+      "expo-localization",
+      "expo-image",
+      "expo-sharing",
       [
         "expo-camera",
         {
-          "cameraPermission": "RepUno uses the camera to scan food barcodes. The lookup stays on this iPhone.",
+          "cameraPermission": "RepUno uses the camera to scan barcodes and to take progress photos.",
+          "microphonePermission": "RepUno uses the microphone only when you record a voice note.",
           "recordAudioAndroid": false
         }
       ],
-      "expo-localization"
+      [
+        "expo-image-picker",
+        {
+          "photosPermission": "RepUno reads photos you choose for progress pictures.",
+          "cameraPermission": "RepUno uses the camera to scan barcodes and to take progress photos.",
+          "microphonePermission": "RepUno uses the microphone only when you record a voice note."
+        }
+      ],
+      [
+        "expo-media-library",
+        {
+          "photosPermission": "RepUno reads photos you choose for progress pictures.",
+          "savePhotosPermission": "RepUno saves progress photos to your photo library when you ask it to.",
+          "isAccessMediaLocationEnabled": false
+        }
+      ],
+      [
+        "expo-location",
+        {
+          "locationWhenInUsePermission": "RepUno uses your location only while the app is open, for outdoor training.",
+          "locationFullAccuracyPermission": "RepUno uses precise location only while the app is open, for outdoor training.",
+          "locationAlwaysAndWhenInUsePermission": false,
+          "locationAlwaysPermission": false,
+          "isIosBackgroundLocationEnabled": false,
+          "isAndroidBackgroundLocationEnabled": false
+        }
+      ],
+      [
+        "expo-sensors",
+        {
+          "motionPermission": "RepUno reads motion and step data to track training."
+        }
+      ],
+      [
+        "expo-local-authentication",
+        {
+          "faceIDPermission": "RepUno uses Face ID to unlock the app."
+        }
+      ],
+      [
+        "expo-notifications",
+        {
+          "enableRemoteNotifications": false,
+          "enableBackgroundRemoteNotifications": false
+        }
+      ],
+      "expo-background-task",
+      [
+        "expo-audio",
+        {
+          "microphonePermission": "RepUno uses the microphone only when you record a voice note.",
+          "recordAudioAndroid": false,
+          "enableBackgroundRecording": false,
+          "enableBackgroundPlayback": true
+        }
+      ],
+      [
+        "expo-video",
+        {
+          "supportsBackgroundPlayback": false,
+          "supportsPictureInPicture": false
+        }
+      ],
+      "expo-secure-store"
     ],
     "experiments": {
       "typedRoutes": true,
       "reactCompiler": true
     },
-    "runtimeVersion": {
-      "policy": "appVersion"
-    },
+    "runtimeVersion": "1",
     "updates": {
       "url": "https://u.expo.dev/1abb3746-8ce0-42ed-a4e4-503a6a757231",
       "requestHeaders": {

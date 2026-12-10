@@ -3,6 +3,7 @@ import { createContext, use, useCallback, useEffect, useMemo, useState, type Rea
 import { AppState as AppLifecycle } from 'react-native';
 
 import { prepareFoodDatabases, type DatabaseKind } from '../db/food';
+import { refreshRemoteConfig, syncFoodDatabasesOnWifi } from './remote/sync';
 import { getProfile, saveProfile as persistProfile } from '../db/user';
 import type { Profile } from '../db/types';
 import { addDays, rollViewedDate, todayISO } from './dates';
@@ -59,6 +60,20 @@ export function AppState({ children }: { children: ReactNode }) {
       cancelled = true;
     };
   }, [boot]);
+
+  useEffect(() => {
+    if (!ready || error) return;
+    let cancelled = false;
+    void syncFoodDatabasesOnWifi()
+      .then((updated) => {
+        if (!cancelled && updated) setFoodKind('full');
+      })
+      .catch(() => {});
+    void refreshRemoteConfig().catch(() => {});
+    return () => {
+      cancelled = true;
+    };
+  }, [ready, error]);
 
   useEffect(() => {
     let previousToday = todayISO();

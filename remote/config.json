@@ -1,0 +1,8 @@
+{
+  "features": {
+    "workouts": false,
+    "photos": false,
+    "measurements": false,
+    "reminders": false
+  }
+}

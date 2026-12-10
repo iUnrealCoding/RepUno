@@ -1,85 +1,10 @@
 import { openDatabaseAsync, type SQLiteDatabase } from 'expo-sqlite';
 
 import { USER_DATABASE } from './names';
+import { USER_SCHEMA_VERSION, migrationSql, versionsToApply } from './user-migrate';
 
 import type { Entry, FoodSource, Meal, Profile } from './types';
 import { parseNutrients, stringifyNutrients } from './types';
-
-const SCHEMA = `
-PRAGMA journal_mode = WAL;
-PRAGMA foreign_keys = ON;
-CREATE TABLE IF NOT EXISTS profile (
-  id INTEGER PRIMARY KEY CHECK (id = 1),
-  sex TEXT NOT NULL,
-  age INTEGER NOT NULL,
-  height_cm REAL NOT NULL,
-  weight_kg REAL NOT NULL,
-  activity TEXT NOT NULL,
-  goal TEXT NOT NULL,
-  kcal_target INTEGER NOT NULL,
-  protein_g REAL NOT NULL,
-  fat_g REAL NOT NULL,
-  carbs_g REAL NOT NULL,
-  unit_mass TEXT NOT NULL,
-  unit_energy TEXT NOT NULL,
-  language TEXT NOT NULL,
-  onboarded INTEGER NOT NULL
-);
-CREATE TABLE IF NOT EXISTS meals (
-  id INTEGER PRIMARY KEY AUTOINCREMENT,
-  name_key TEXT,
-  custom_name TEXT,
-  sort_order INTEGER NOT NULL
-);
-CREATE TABLE IF NOT EXISTS entries (
-  id INTEGER PRIMARY KEY AUTOINCREMENT,
-  date TEXT NOT NULL,
-  meal_id INTEGER NOT NULL,
-  source TEXT NOT NULL,
-  food_ref TEXT,
-  name TEXT NOT NULL,
-  brand TEXT,
-  grams REAL,
-  amount_label TEXT,
-  nutrients_json TEXT NOT NULL,
-  created_at INTEGER NOT NULL
-);
-CREATE INDEX IF NOT EXISTS entries_date ON entries(date);
-CREATE TABLE IF NOT EXISTS custom_foods (
-  id INTEGER PRIMARY KEY AUTOINCREMENT,
-  name TEXT NOT NULL,
-  brand TEXT,
-  barcode TEXT,
-  serving_g REAL,
-  nutrients_json TEXT NOT NULL,
-  created_at INTEGER NOT NULL
-);
-CREATE TABLE IF NOT EXISTS favourites (
-  source TEXT NOT NULL,
-  food_ref TEXT NOT NULL,
-  name TEXT NOT NULL,
-  brand TEXT,
-  kcal_per_100 REAL,
-  PRIMARY KEY (source, food_ref)
-);
-CREATE TABLE IF NOT EXISTS recents (
-  source TEXT NOT NULL,
-  food_ref TEXT NOT NULL,
-  name TEXT NOT NULL,
-  brand TEXT,
-  kcal_per_100 REAL,
-  used_at INTEGER NOT NULL,
-  PRIMARY KEY (source, food_ref)
-);
-CREATE TABLE IF NOT EXISTS day_flag (
-  date TEXT PRIMARY KEY,
-  celebrated INTEGER NOT NULL
-);
-CREATE TABLE IF NOT EXISTS setting (
-  key TEXT PRIMARY KEY,
-  value TEXT NOT NULL
-);
-`;
 
 let opening: Promise<SQLiteDatabase> | null = null;
 
@@ -90,7 +15,14 @@ export function userDatabase(): Promise<SQLiteDatabase> {
 
 async function openUser(): Promise<SQLiteDatabase> {
   const db = await openDatabaseAsync(USER_DATABASE);
-  await db.execAsync(SCHEMA);
+  const row = await db.getFirstAsync<{ user_version: number }>('PRAGMA user_version');
+  const current = row?.user_version ?? 0;
+  for (const version of versionsToApply(current, USER_SCHEMA_VERSION)) {
+    await db.execAsync(migrationSql(version));
+  }
+  if (current < USER_SCHEMA_VERSION) {
+    await db.execAsync(`PRAGMA user_version = ${USER_SCHEMA_VERSION}`);
+  }
   const count = await db.getFirstAsync<{ n: number }>('SELECT COUNT(*) AS n FROM meals');
   if ((count?.n ?? 0) === 0) {
     await db.execAsync(`

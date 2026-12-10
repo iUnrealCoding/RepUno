@@ -1,0 +1,11 @@
+{
+  "tag": "fooddb-20261209-1",
+  "off": {
+    "url": "https://github.com/iUnrealCoding/RepUno/releases/download/fooddb-20261209-1/off_de.sqlite.gz",
+    "sha256": "59c6e63919c5936c30ec5d5522a3273923dd93cd62795d8eb55246bfd8fa920b"
+  },
+  "generic": {
+    "url": "https://github.com/iUnrealCoding/RepUno/releases/download/fooddb-20261209-1/generic.sqlite.gz",
+    "sha256": "4dd28456fbd3fa8edabb7703ece9f568e4836f5f39a1833b708641e39549a4ac"
+  }
+}

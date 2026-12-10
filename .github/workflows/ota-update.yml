@@ -2,11 +2,8 @@ name: Publish OTA update
 
 on:
   workflow_dispatch:
-    inputs:
-      message:
-        description: Update message
-        required: false
-        default: OTA update
+  push:
+    branches: [main]
 
 permissions:
   contents: read
@@ -15,8 +12,48 @@ jobs:
   update:
     runs-on: ubuntu-latest
     steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Publish only for a dispatch or a JavaScript-only push
+        id: gate
+        env:
+          EVENT: ${{ github.event_name }}
+          BEFORE: ${{ github.event.before }}
+        run: |
+          set -euo pipefail
+          if [ "$EVENT" = "workflow_dispatch" ]; then
+            echo "publish=true" >> "$GITHUB_OUTPUT"
+            exit 0
+          fi
+          if [ -z "$BEFORE" ] || [ "$BEFORE" = "0000000000000000000000000000000000000000" ]; then
+            echo "publish=false" >> "$GITHUB_OUTPUT"
+            exit 0
+          fi
+          native=false
+          js=false
+          while IFS= read -r file; do
+            [ -n "$file" ] || continue
+            case "$file" in
+              package.json|package-lock.json|app.json|app.config.js|app.config.ts|babel.config.js|metro.config.js|assets/icon.png|.github/workflows/ios-ipa.yml)
+                native=true ;;
+              ios/*|android/*|plugins/*)
+                native=true ;;
+              app/*|src/*|assets/*)
+                js=true ;;
+            esac
+          done < <(git diff --name-only "$BEFORE" "$GITHUB_SHA")
+          if [ "$native" = false ] && [ "$js" = true ]; then
+            echo "publish=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "publish=false" >> "$GITHUB_OUTPUT"
+            echo "Skipping OTA. native=$native js=$js"
+          fi
+
       - name: Skip when EXPO_TOKEN is missing
         id: token
+        if: steps.gate.outputs.publish == 'true'
         env:
           EXPO_TOKEN: ${{ secrets.EXPO_TOKEN }}
         run: |
@@ -27,22 +64,18 @@ jobs:
             echo "present=true" >> "$GITHUB_OUTPUT"
           fi
 
-      - uses: actions/checkout@v4
-        if: steps.token.outputs.present == 'true'
-
       - uses: actions/setup-node@v4
-        if: steps.token.outputs.present == 'true'
+        if: steps.gate.outputs.publish == 'true' && steps.token.outputs.present == 'true'
         with:
           node-version: 22
           cache: npm
 
       - name: Install dependencies
-        if: steps.token.outputs.present == 'true'
+        if: steps.gate.outputs.publish == 'true' && steps.token.outputs.present == 'true'
         run: npm ci
 
       - name: Publish to the production channel
-        if: steps.token.outputs.present == 'true'
+        if: steps.gate.outputs.publish == 'true' && steps.token.outputs.present == 'true'
         env:
           EXPO_TOKEN: ${{ secrets.EXPO_TOKEN }}
-          MSG: ${{ github.event.inputs.message }}
-        run: npx eas-cli update --channel production --platform ios --message "$MSG" --non-interactive
+        run: npx eas-cli update --channel production --platform ios --non-interactive
