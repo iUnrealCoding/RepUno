@@ -245,6 +245,18 @@ const en = {
   dashLogFood: 'Log food',
   dashStartTrain: 'Train',
   dashWeighIn: 'Log weight',
+  bodyWeight: 'Body weight',
+  weightEmpty: 'Two weigh-ins draw the trend.',
+  measurements: 'Measurements',
+  measureEmpty: 'Waist, chest, and arm, in centimetres.',
+  waist: 'Waist',
+  chest: 'Chest',
+  arm: 'Arm',
+  photos: 'Photos',
+  photoEmpty: 'Progress photos stay on this iPhone.',
+  photoCompare: 'Select two photos to compare.',
+  addPhoto: 'Add photo',
+  photoDenied: 'Photo library access is off.',
 } as const;
 
 export type CopyKey = keyof typeof en;
@@ -494,6 +506,18 @@ const de: Record<CopyKey, string> = {
   dashLogFood: 'Essen eintragen',
   dashStartTrain: 'Training',
   dashWeighIn: 'Gewicht',
+  bodyWeight: 'Körpergewicht',
+  weightEmpty: 'Zwei Einträge zeichnen den Verlauf.',
+  measurements: 'Maße',
+  measureEmpty: 'Taille, Brust und Arm, in Zentimetern.',
+  waist: 'Taille',
+  chest: 'Brust',
+  arm: 'Arm',
+  photos: 'Fotos',
+  photoEmpty: 'Fortschrittsfotos bleiben auf diesem iPhone.',
+  photoCompare: 'Zwei Fotos auswählen zum Vergleich.',
+  addPhoto: 'Foto',
+  photoDenied: 'Kein Zugriff auf die Fotos.',
 };
 
 export function translate(lang: Lang, key: CopyKey): string {

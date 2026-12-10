@@ -3,7 +3,7 @@
  * log schema changes. Those migrations ship in JavaScript, so they do not need a new IPA.
  * Version 1 is the schema this app already creates.
  */
-export const USER_SCHEMA_VERSION = 2;
+export const USER_SCHEMA_VERSION = 3;
 
 const MIGRATIONS: Record<number, string> = {
   1: `
@@ -122,6 +122,31 @@ CREATE TABLE IF NOT EXISTS workout_sets (
   warmup INTEGER NOT NULL DEFAULT 0
 );
 CREATE INDEX IF NOT EXISTS workout_sets_exercise ON workout_sets(exercise_key, workout_id);
+`,
+  3: `
+CREATE TABLE IF NOT EXISTS body_weight (
+  id INTEGER PRIMARY KEY AUTOINCREMENT,
+  date TEXT NOT NULL,
+  kg REAL NOT NULL,
+  created_at INTEGER NOT NULL
+);
+CREATE TABLE IF NOT EXISTS measurements (
+  id INTEGER PRIMARY KEY AUTOINCREMENT,
+  date TEXT NOT NULL,
+  waist_cm REAL,
+  chest_cm REAL,
+  hips_cm REAL,
+  arm_cm REAL,
+  thigh_cm REAL,
+  neck_cm REAL,
+  created_at INTEGER NOT NULL
+);
+CREATE TABLE IF NOT EXISTS progress_photos (
+  id INTEGER PRIMARY KEY AUTOINCREMENT,
+  date TEXT NOT NULL,
+  path TEXT NOT NULL,
+  created_at INTEGER NOT NULL
+);
 `,
 };
 
