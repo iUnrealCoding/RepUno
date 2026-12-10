@@ -1,0 +1,70 @@
+import { Stack, useLocalSearchParams } from 'expo-router';
+import { useEffect, useState } from 'react';
+import { ScrollView } from 'react-native';
+
+import { bestE1rm, exerciseHistory, listCustomExercises, type CustomExercise, type TrainSet } from '@/db/train';
+import { exerciseTitle } from '@/features/train/catalog';
+import { e1rm } from '@/features/train/e1rm';
+import { useApp } from '@/features/state';
+import { formatNumber } from '@/features/units/convert';
+import { Glass } from '@/ui/glass';
+import { AppText } from '@/ui/text';
+import { space } from '@/ui/theme';
+
+export default function ExerciseScreen() {
+  const { key } = useLocalSearchParams<{ key?: string }>();
+  const exerciseKey = key ?? '';
+  const { t, language } = useApp();
+  const [custom, setCustom] = useState<CustomExercise[]>([]);
+  const [best, setBest] = useState<number | null>(null);
+  const [history, setHistory] = useState<{ finishedAt: number; sets: TrainSet[] }[]>([]);
+
+  useEffect(() => {
+    void Promise.all([listCustomExercises(), bestE1rm(exerciseKey), exerciseHistory(exerciseKey)]).then(([customs, estimate, rows]) => {
+      setCustom(customs);
+      setBest(estimate);
+      setHistory(rows);
+    });
+  }, [exerciseKey]);
+
+  return (
+    <>
+      <Stack.Title large>{exerciseTitle(exerciseKey, custom, language)}</Stack.Title>
+      <ScrollView
+        contentInsetAdjustmentBehavior="automatic"
+        contentContainerStyle={{ paddingHorizontal: space.md, paddingBottom: space.xxl, gap: space.lg }}
+      >
+        <Glass>
+          <AppText variant="footnote" tone="secondary">
+            {t('bestE1rm')}
+          </AppText>
+          <AppText variant="title1">{best == null ? '—' : formatNumber(best, 1, language)}</AppText>
+        </Glass>
+        {history.length === 0 ? (
+          <AppText variant="body" tone="secondary">
+            {t('noHistory')}
+          </AppText>
+        ) : null}
+        {history.map((session) => {
+          const sessionBest = Math.max(...session.sets.map((set) => e1rm(set.weightKg, set.reps, set.warmup) ?? 0));
+          return (
+            <Glass key={session.finishedAt}>
+              <AppText variant="headline">
+                {new Date(session.finishedAt).toLocaleDateString(language === 'de' ? 'de-DE' : 'en-GB')}
+              </AppText>
+              <AppText variant="footnote" tone="secondary">
+                {t('bestE1rm')} {sessionBest > 0 ? formatNumber(sessionBest, 1, language) : '—'}
+              </AppText>
+              {session.sets.map((set) => (
+                <AppText key={set.id} variant="body" tone="secondary">
+                  {set.warmup ? 'W ' : ''}
+                  {set.weightKg ?? 0}×{set.reps ?? 0}
+                </AppText>
+              ))}
+            </Glass>
+          );
+        })}
+      </ScrollView>
+    </>
+  );
+}

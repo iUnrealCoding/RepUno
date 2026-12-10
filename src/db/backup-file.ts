@@ -1,0 +1,38 @@
+export const BACKUP_KIND = 'uno-rep-backup';
+
+export const TABLES = [
+  'profile',
+  'meals',
+  'entries',
+  'custom_foods',
+  'favourites',
+  'recents',
+  'day_flag',
+  'setting',
+  'custom_exercises',
+  'routines',
+  'routine_exercises',
+  'workouts',
+  'workout_exercises',
+  'workout_sets',
+] as const;
+
+export type BackupFile = {
+  kind: typeof BACKUP_KIND;
+  version: 1;
+  exportedAt: string;
+  tables: Record<(typeof TABLES)[number], Record<string, unknown>[]>;
+};
+
+export function parseBackup(value: unknown): BackupFile | null {
+  if (!value || typeof value !== 'object') return null;
+  const record = value as { kind?: unknown; version?: unknown; tables?: unknown };
+  if (record.kind !== BACKUP_KIND || record.version !== 1 || !record.tables || typeof record.tables !== 'object') return null;
+  const tables = record.tables as Record<string, unknown>;
+  for (const name of TABLES) {
+    if (!Array.isArray(tables[name])) return null;
+  }
+  const profile = tables.profile as unknown[];
+  if (profile.length !== 1 || !profile[0] || typeof profile[0] !== 'object') return null;
+  return value as BackupFile;
+}

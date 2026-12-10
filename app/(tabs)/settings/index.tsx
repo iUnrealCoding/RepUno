@@ -76,6 +76,7 @@ export default function SettingsScreen() {
             value={foodKind === 'full' ? t('dbFull') : t('dbSample')}
             onPress={() => router.push('/database')}
           />
+          <Row label={t('backup')} onPress={() => router.push('/backup')} />
           <Row label={t('updates')} onPress={() => router.push('/updates')} />
           <Row label={t('about')} onPress={() => router.push('/about')} />
         </Glass>

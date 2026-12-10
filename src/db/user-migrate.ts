@@ -3,7 +3,7 @@
  * log schema changes. Those migrations ship in JavaScript, so they do not need a new IPA.
  * Version 1 is the schema this app already creates.
  */
-export const USER_SCHEMA_VERSION = 1;
+export const USER_SCHEMA_VERSION = 2;
 
 const MIGRATIONS: Record<number, string> = {
   1: `
@@ -80,6 +80,48 @@ CREATE TABLE IF NOT EXISTS setting (
   key TEXT PRIMARY KEY,
   value TEXT NOT NULL
 );
+`,
+  2: `
+CREATE TABLE IF NOT EXISTS custom_exercises (
+  id INTEGER PRIMARY KEY AUTOINCREMENT,
+  name TEXT NOT NULL,
+  muscle_group TEXT NOT NULL,
+  equipment TEXT NOT NULL,
+  created_at INTEGER NOT NULL
+);
+CREATE TABLE IF NOT EXISTS routines (
+  id INTEGER PRIMARY KEY AUTOINCREMENT,
+  name TEXT NOT NULL,
+  created_at INTEGER NOT NULL
+);
+CREATE TABLE IF NOT EXISTS routine_exercises (
+  routine_id INTEGER NOT NULL,
+  exercise_key TEXT NOT NULL,
+  sort_order INTEGER NOT NULL
+);
+CREATE TABLE IF NOT EXISTS workouts (
+  id INTEGER PRIMARY KEY AUTOINCREMENT,
+  name TEXT,
+  started_at INTEGER NOT NULL,
+  finished_at INTEGER,
+  routine_id INTEGER
+);
+CREATE TABLE IF NOT EXISTS workout_exercises (
+  workout_id INTEGER NOT NULL,
+  exercise_key TEXT NOT NULL,
+  sort_order INTEGER NOT NULL
+);
+CREATE TABLE IF NOT EXISTS workout_sets (
+  id INTEGER PRIMARY KEY AUTOINCREMENT,
+  workout_id INTEGER NOT NULL,
+  exercise_key TEXT NOT NULL,
+  set_index INTEGER NOT NULL,
+  weight_kg REAL,
+  reps INTEGER,
+  rpe REAL,
+  warmup INTEGER NOT NULL DEFAULT 0
+);
+CREATE INDEX IF NOT EXISTS workout_sets_exercise ON workout_sets(exercise_key, workout_id);
 `,
 };
 
