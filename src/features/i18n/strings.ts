@@ -282,6 +282,11 @@ const en = {
   scoreFood: 'Nutrition',
   scoreRecover: 'Recovery',
   badgeUnlocked: 'Badge',
+  academy: 'Academy',
+  read: 'Read',
+  training: 'Training',
+  nutritionCat: 'Nutrition',
+  recoveryCat: 'Recovery',
 } as const;
 
 export type CopyKey = keyof typeof en;
@@ -568,6 +573,11 @@ const de: Record<CopyKey, string> = {
   scoreFood: 'Ernährung',
   scoreRecover: 'Erholung',
   badgeUnlocked: 'Abzeichen',
+  academy: 'Akademie',
+  read: 'Lesen',
+  training: 'Training',
+  nutritionCat: 'Ernährung',
+  recoveryCat: 'Erholung',
 };
 
 export function translate(lang: Lang, key: CopyKey): string {

@@ -1,3 +1,5 @@
+import { isArticle, type Article } from '../academy/articles';
+
 /** Fetched at launch and cached. Unknown or missing values stay on these defaults. */
 export const REMOTE_CONFIG_URL = 'https://raw.githubusercontent.com/iUnrealCoding/RepUno/main/remote/config.json';
 
@@ -10,6 +12,7 @@ export type RemoteFeatures = {
 
 export type RemoteConfig = {
   features: RemoteFeatures;
+  articles?: Article[];
 };
 
 export const defaultRemoteConfig: RemoteConfig = {
@@ -30,5 +33,12 @@ export function mergeRemoteConfig(value: unknown): RemoteConfig {
   for (const key of Object.keys(features) as (keyof RemoteFeatures)[]) {
     if (typeof record[key] === 'boolean') features[key] = record[key];
   }
-  return { features };
+  const articles = parseArticles((value as { articles?: unknown }).articles);
+  return articles ? { features, articles } : { features };
+}
+
+function parseArticles(value: unknown): Article[] | undefined {
+  if (!Array.isArray(value)) return undefined;
+  const articles = value.filter(isArticle);
+  return articles.length > 0 ? articles : undefined;
 }

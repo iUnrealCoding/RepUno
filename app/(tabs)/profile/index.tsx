@@ -78,6 +78,8 @@ export default function SettingsScreen() {
           />
           <Row label={t('backup')} onPress={() => router.push('/backup')} />
           <Row label={t('updates')} onPress={() => router.push('/updates')} />
+          <Row label={t('academy')} onPress={() => router.push('/academy')} />
+          <Row label={t('scoreTitle')} onPress={() => router.push('/score')} />
           <Row label={t('about')} onPress={() => router.push('/about')} />
         </Glass>
         <AppText variant="caption1" tone="tertiary">

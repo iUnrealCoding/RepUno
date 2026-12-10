@@ -12,7 +12,7 @@ export async function syncFoodDatabasesOnWifi(): Promise<boolean> {
 }
 
 export async function refreshRemoteConfig(): Promise<RemoteConfig> {
-  const cached = readCachedConfig();
+  const cached = readRemoteConfig();
   try {
     const response = await fetch(REMOTE_CONFIG_URL, {
       headers: { Accept: 'application/json', 'User-Agent': 'RepUno' },
@@ -29,7 +29,7 @@ export async function refreshRemoteConfig(): Promise<RemoteConfig> {
   }
 }
 
-function readCachedConfig(): RemoteConfig {
+export function readRemoteConfig(): RemoteConfig {
   try {
     const file = configFile();
     if (!file.exists) return defaultRemoteConfig;
