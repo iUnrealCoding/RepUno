@@ -52,7 +52,32 @@ def main() -> None:
         if not icon_files and not car_has_icon:
             raise SystemExit("AppIcon is missing from Payload/RepUno.app")
         print("app_icon_files", [str(path.relative_to(app)) for path in icon_files] or ["Assets.car:AppIcon"])
+        check_expo_updates(app)
         print("ipa check ok")
+
+
+def check_expo_updates(app: Path) -> None:
+    plist_path = app / "Expo.plist"
+    if not plist_path.is_file():
+        raise SystemExit("Payload/RepUno.app/Expo.plist is missing")
+    with plist_path.open("rb") as handle:
+        plist = plistlib.load(handle)
+    url = plist.get("EXUpdatesURL")
+    runtime = plist.get("EXUpdatesRuntimeVersion")
+    headers = plist.get("EXUpdatesRequestHeaders")
+    enabled = plist.get("EXUpdatesEnabled")
+    print(f"EXUpdatesURL {url}")
+    print(f"EXUpdatesRuntimeVersion {runtime}")
+    print(f"EXUpdatesRequestHeaders {headers}")
+    print(f"EXUpdatesEnabled {enabled}")
+    if url != "https://u.expo.dev/1abb3746-8ce0-42ed-a4e4-503a6a757231":
+        raise SystemExit(f"EXUpdatesURL is missing or wrong: {url}")
+    if not runtime:
+        raise SystemExit("EXUpdatesRuntimeVersion is missing")
+    if not isinstance(headers, dict) or headers.get("expo-channel-name") != "production":
+        raise SystemExit(f"EXUpdatesRequestHeaders is missing the production channel: {headers}")
+    if enabled is not True:
+        raise SystemExit(f"EXUpdatesEnabled is not true: {enabled}")
 
 
 if __name__ == "__main__":

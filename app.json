@@ -1,6 +1,7 @@
 {
   "expo": {
     "name": "RepUno",
+    "owner": "iunrealcoding",
     "slug": "repuno",
     "version": "1.0.0",
     "orientation": "portrait",
@@ -53,6 +54,22 @@
     "experiments": {
       "typedRoutes": true,
       "reactCompiler": true
+    },
+    "runtimeVersion": {
+      "policy": "appVersion"
+    },
+    "updates": {
+      "url": "https://u.expo.dev/1abb3746-8ce0-42ed-a4e4-503a6a757231",
+      "requestHeaders": {
+        "expo-channel-name": "production"
+      },
+      "checkAutomatically": "ON_LOAD",
+      "fallbackToCacheTimeout": 0
+    },
+    "extra": {
+      "eas": {
+        "projectId": "1abb3746-8ce0-42ed-a4e4-503a6a757231"
+      }
     }
   }
 }
