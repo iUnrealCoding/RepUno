@@ -237,6 +237,14 @@ const en = {
   restDone: 'Rest is over.',
   deleteRoutine: 'Delete routine',
   kgLabel: 'kg',
+  dashNoWorkout: 'No workout yet today',
+  dashStreak: 'Streak',
+  dashReadiness: 'Readiness',
+  dashNoCheckin: 'No check-in',
+  dashWeek: 'This week',
+  dashLogFood: 'Log food',
+  dashStartTrain: 'Train',
+  dashWeighIn: 'Log weight',
 } as const;
 
 export type CopyKey = keyof typeof en;
@@ -478,6 +486,14 @@ const de: Record<CopyKey, string> = {
   restDone: 'Pause ist vorbei.',
   deleteRoutine: 'Plan löschen',
   kgLabel: 'kg',
+  dashNoWorkout: 'Heute noch kein Training',
+  dashStreak: 'Serie',
+  dashReadiness: 'Bereitschaft',
+  dashNoCheckin: 'Kein Check-in',
+  dashWeek: 'Diese Woche',
+  dashLogFood: 'Essen eintragen',
+  dashStartTrain: 'Training',
+  dashWeighIn: 'Gewicht',
 };
 
 export function translate(lang: Lang, key: CopyKey): string {
