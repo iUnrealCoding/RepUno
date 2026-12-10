@@ -17,6 +17,8 @@ export type RemoteConfig = {
   checkoutUrl: string;
   posthogKey: string;
   posthogHost: string;
+  legalPrivacy: string;
+  legalTerms: string;
 };
 
 export const defaultRemoteConfig: RemoteConfig = {
@@ -30,6 +32,8 @@ export const defaultRemoteConfig: RemoteConfig = {
   checkoutUrl: '',
   posthogKey: '',
   posthogHost: 'https://us.i.posthog.com',
+  legalPrivacy: '',
+  legalTerms: '',
 };
 
 export function mergeRemoteConfig(value: unknown): RemoteConfig {
@@ -49,6 +53,8 @@ export function mergeRemoteConfig(value: unknown): RemoteConfig {
     checkoutUrl: typeof recordRoot.checkoutUrl === 'string' ? recordRoot.checkoutUrl : '',
     posthogKey: typeof recordRoot.posthogKey === 'string' ? recordRoot.posthogKey : '',
     posthogHost: typeof recordRoot.posthogHost === 'string' && recordRoot.posthogHost ? recordRoot.posthogHost : defaultRemoteConfig.posthogHost,
+    legalPrivacy: typeof recordRoot.legalPrivacy === 'string' ? recordRoot.legalPrivacy : '',
+    legalTerms: typeof recordRoot.legalTerms === 'string' ? recordRoot.legalTerms : '',
   };
 }
 

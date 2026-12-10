@@ -1,6 +1,6 @@
 import { Stack, router, useFocusEffect } from 'expo-router';
 import { useCallback, useState } from 'react';
-import { ActivityIndicator, ScrollView, View } from 'react-native';
+import { RefreshControl, ScrollView, View } from 'react-native';
 import Animated, { FadeIn } from 'react-native-reanimated';
 
 import { getCheckIn } from '@/db/checkin';
@@ -10,12 +10,15 @@ import { addDays, todayISO } from '@/features/dates';
 import { currentStreak, daysBetween } from '@/features/home/summary';
 import { readinessScore } from '@/features/recover/score';
 import { useApp } from '@/features/state';
-import { formatEnergy, formatNumber } from '@/features/units/convert';
+import { formatEnergy } from '@/features/units/convert';
 import { Button } from '@/ui/button';
 import { Glass } from '@/ui/glass';
+import { ActivityRings } from '@/ui/glow-ring';
+import { MeshBackdrop } from '@/ui/hero';
 import { PressableScale } from '@/ui/pressable';
+import { EmptyState, ListRow, MetricTile, Skeleton } from '@/ui/system';
 import { AppText } from '@/ui/text';
-import { colors, rings, space } from '@/ui/theme';
+import { rings, space } from '@/ui/theme';
 
 type Dash = {
   kcal: number;
@@ -27,6 +30,7 @@ type Dash = {
   streak: number;
   weekWorkouts: number;
   weekDaysLogged: number;
+  logged: boolean[];
   routineName: string | null;
   readiness: number | null;
 };
@@ -65,124 +69,58 @@ export default function HomeScreen() {
       <Stack.Title large>{t('home')}</Stack.Title>
       <ScrollView
         contentInsetAdjustmentBehavior="automatic"
+        refreshControl={<RefreshControl refreshing={loading && data != null} onRefresh={load} tintColor={rings.calories} />}
         contentContainerStyle={{ paddingHorizontal: space.md, paddingBottom: space.xxl, gap: space.lg }}
       >
-        {loading && !data ? <ActivityIndicator color={colors.textSecondary} /> : null}
-        {error ? (
-          <Glass>
-            <AppText variant="body">{error}</AppText>
-            <Button label={t('retry')} onPress={load} />
-          </Glass>
-        ) : null}
+        {loading && !data ? <Skeleton height={280} /> : null}
+        {error ? <EmptyState title={t('couldNotOpen')} body={error} action={t('retry')} onAction={load} /> : null}
         {data ? (
           <Animated.View entering={FadeIn.duration(280)} style={{ gap: space.lg }}>
-            <Glass style={{ gap: space.sm }}>
-              <AppText variant="footnote" tone="secondary">
-                {t('today')}
-              </AppText>
-              <AppText variant="largeTitle">{formatEnergy(Math.abs(remaining), profile?.unitEnergy ?? 'kcal', language)}</AppText>
-              <AppText variant="footnote" tone="secondary">
-                {remaining < 0 ? t('over') : t('remaining')} · {formatEnergy(data.kcal, profile?.unitEnergy ?? 'kcal', language)} / {formatEnergy(target, profile?.unitEnergy ?? 'kcal', language)}
-              </AppText>
-              <Macro label={t('protein')} value={data.protein} goal={profile?.proteinG ?? 0} color={rings.protein} language={language} />
-              <Macro label={t('carbs')} value={data.carbs} goal={profile?.carbsG ?? 0} color={rings.carbs} language={language} />
-              <Macro label={t('fat')} value={data.fat} goal={profile?.fatG ?? 0} color={rings.fat} language={language} />
-            </Glass>
-
-            <Glass>
-              <AppText variant="footnote" tone="secondary">
-                {t('train')}
-              </AppText>
-              <AppText variant="title3">
-                {data.resumeId ? t('resumeWorkout') : data.workoutTitle ?? data.routineName ?? t('dashNoWorkout')}
-              </AppText>
-              <Button
-                label={data.resumeId ? t('resumeWorkout') : t('startEmpty')}
-                onPress={() => router.push('/(tabs)/train')}
-              />
-            </Glass>
-
+            <MeshBackdrop>
+              <AppText variant="kicker" style={{ color: 'rgba(255,255,255,0.72)' }}>{t('today')}</AppText>
+              <View style={{ alignItems: 'center' }}>
+                <ActivityRings
+                  size={240}
+                  tracks={[
+                    { progress: target > 0 ? data.kcal / target : 0, color: rings.calories, label: t('calories') },
+                    { progress: (profile?.proteinG ?? 0) > 0 ? data.protein / (profile?.proteinG ?? 1) : 0, color: rings.protein, label: t('protein') },
+                    { progress: (profile?.carbsG ?? 0) > 0 ? data.carbs / (profile?.carbsG ?? 1) : 0, color: rings.carbs, label: t('carbs') },
+                  ]}
+                >
+                  <AppText variant="metric" style={{ color: '#FFFFFF' }}>{formatEnergy(Math.abs(remaining), profile?.unitEnergy ?? 'kcal', language)}</AppText>
+                  <AppText variant="kicker" style={{ color: 'rgba(255,255,255,0.72)' }}>{remaining < 0 ? t('over') : t('remaining')}</AppText>
+                </ActivityRings>
+              </View>
+              <View style={{ flexDirection: 'row', justifyContent: 'space-between' }}>
+                {data.logged.map((on, day) => (
+                  <View key={day} style={{ width: 28, height: 28, borderRadius: 8, backgroundColor: on ? rings.calories : 'rgba(255,255,255,0.12)' }} />
+                ))}
+              </View>
+            </MeshBackdrop>
             <View style={{ flexDirection: 'row', gap: space.sm }}>
-              <Glass style={{ flex: 1 }}>
-                <AppText variant="footnote" tone="secondary">
-                  {t('dashStreak')}
-                </AppText>
-                <AppText variant="title1">{data.streak}</AppText>
-              </Glass>
+              <MetricTile label={t('dashStreak')} value={String(data.streak)} />
+              <MetricTile label={t('protein')} value={String(Math.round(data.protein))} />
               <PressableScale haptic="selection" onPress={() => router.push('/recover')} style={{ flex: 1 }}>
-                <Glass style={{ flex: 1 }}>
-                  <AppText variant="footnote" tone="secondary">
-                    {t('dashReadiness')}
-                  </AppText>
-                  <AppText variant="title1">{data.readiness ?? '—'}</AppText>
-                  {data.readiness == null ? (
-                    <AppText variant="caption1" tone="tertiary">
-                      {t('dashNoCheckin')}
-                    </AppText>
-                  ) : null}
-                </Glass>
+                <MetricTile label={t('dashReadiness')} value={data.readiness == null ? '—' : String(data.readiness)} />
               </PressableScale>
             </View>
-
-            <Glass>
-              <AppText variant="footnote" tone="secondary">
-                {t('dashWeek')}
-              </AppText>
-              <AppText variant="body">
-                {data.weekWorkouts} {t('train')} · {data.weekDaysLogged}/7 {t('nutrition')}
-              </AppText>
+            <Glass glow={rings.carbs} style={{ gap: space.sm }}>
+              <AppText variant="kicker" tone="secondary">{t('train')}</AppText>
+              <AppText variant="title2">{data.resumeId ? t('resumeWorkout') : data.workoutTitle ?? data.routineName ?? t('dashNoWorkout')}</AppText>
+              <AppText variant="footnote" tone="secondary">{data.weekWorkouts} {t('train')} · {data.weekDaysLogged}/7 {t('nutrition')}</AppText>
+              <Button label={data.resumeId ? t('resumeWorkout') : t('startEmpty')} onPress={() => router.push('/(tabs)/train')} />
             </Glass>
-
-            <Glass>
-              <Action label={t('dashLogFood')} onPress={() => router.push('/(tabs)/nutrition')} />
-              <Action label={t('dashStartTrain')} onPress={() => router.push('/(tabs)/train')} />
-              <Action label={t('dashWeighIn')} onPress={() => router.push('/(tabs)/progress')} />
-              <Action label={t('scoreTitle')} onPress={() => router.push('/score')} />
-              <Action label={t('academy')} onPress={() => router.push('/academy')} />
+            <Glass padded={false}>
+              <ListRow label={t('dashLogFood')} onPress={() => router.push('/(tabs)/nutrition')} />
+              <ListRow label={t('dashStartTrain')} onPress={() => router.push('/(tabs)/train')} />
+              <ListRow label={t('dashWeighIn')} onPress={() => router.push('/(tabs)/progress')} />
+              <ListRow label={t('scoreTitle')} onPress={() => router.push('/score')} />
+              <ListRow label={t('academy')} onPress={() => router.push('/academy')} />
             </Glass>
           </Animated.View>
         ) : null}
       </ScrollView>
     </>
-  );
-}
-
-function Macro({
-  label,
-  value,
-  goal,
-  color,
-  language,
-}: {
-  label: string;
-  value: number;
-  goal: number;
-  color: string;
-  language: 'en' | 'de';
-}) {
-  const width = goal > 0 ? Math.min(1, value / goal) : 0;
-  return (
-    <View style={{ gap: 4 }}>
-      <View style={{ flexDirection: 'row', justifyContent: 'space-between' }}>
-        <AppText variant="footnote">{label}</AppText>
-        <AppText variant="footnote" tone="secondary">
-          {formatNumber(value, 0, language)} / {formatNumber(goal, 0, language)} g
-        </AppText>
-      </View>
-      <View style={{ height: 6, borderRadius: 99, backgroundColor: 'rgba(255,255,255,0.08)' }}>
-        <View style={{ width: `${width * 100}%`, height: 6, borderRadius: 99, backgroundColor: color }} />
-      </View>
-    </View>
-  );
-}
-
-function Action({ label, onPress }: { label: string; onPress: () => void }) {
-  return (
-    <PressableScale feedback="row" haptic="selection" onPress={onPress} style={{ paddingVertical: 8 }}>
-      <AppText variant="body" tone="accent">
-        {label}
-      </AppText>
-    </PressableScale>
   );
 }
 
@@ -216,6 +154,7 @@ async function loadDash(): Promise<Dash> {
     streak: currentStreak(activeDates, today),
     weekWorkouts,
     weekDaysLogged: activeDates.length,
+    logged: week.map((_date, index) => (days[index]?.length ?? 0) > 0),
     routineName: routine?.name ?? null,
     readiness: checkin
       ? readinessScore({

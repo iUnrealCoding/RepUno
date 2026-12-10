@@ -6,7 +6,10 @@ import { activeWorkout, listRoutines, startWorkout, type Routine } from '@/db/tr
 import { useApp } from '@/features/state';
 import { Button } from '@/ui/button';
 import { Glass } from '@/ui/glass';
+import { MeshBackdrop } from '@/ui/hero';
+import { MuscleMap } from '@/ui/muscle-map';
 import { PressableScale } from '@/ui/pressable';
+import { EmptyState, ListRow } from '@/ui/system';
 import { AppText } from '@/ui/text';
 import { space } from '@/ui/theme';
 
@@ -40,22 +43,32 @@ export default function TrainScreen() {
         contentInsetAdjustmentBehavior="automatic"
         contentContainerStyle={{ paddingHorizontal: space.md, paddingBottom: space.xxl, gap: space.lg }}
       >
-        <Button
-          label={activeId ? t('resumeWorkout') : t('startEmpty')}
-          onPress={() => {
-            void startWorkout(null).then(openWorkout);
-          }}
-        />
-        <Glass>
-          <Row label={t('programs')} onPress={() => router.push('/programs')} />
-          <Row label={t('library')} onPress={() => router.push('/library')} />
-          <Row label={t('history')} onPress={() => router.push('/workout-history')} />
+        <MeshBackdrop>
+          <View style={{ flexDirection: 'row', alignItems: 'center', gap: space.md }}>
+          <MuscleMap muscle="chest" />
+          <View style={{ flex: 1, gap: space.sm }}>
+            <AppText variant="kicker" style={{ color: 'rgba(255,255,255,0.72)' }}>{t('train')}</AppText>
+            <AppText variant="title2" style={{ color: '#FFFFFF' }}>{t('programs')}</AppText>
+            <Button
+              label={activeId ? t('resumeWorkout') : t('startEmpty')}
+              onPress={() => {
+                void startWorkout(null).then(openWorkout);
+              }}
+            />
+          </View>
+          </View>
+        </MeshBackdrop>
+        <Glass padded={false}>
+          <ListRow label={t('programs')} onPress={() => router.push('/programs')} />
+          <ListRow label={t('library')} onPress={() => router.push('/library')} />
+          <ListRow label={t('history')} onPress={() => router.push('/workout-history')} />
         </Glass>
         <View style={{ gap: space.sm }}>
           <AppText variant="footnote" tone="secondary">
             {t('routines')}
           </AppText>
           <Glass>
+            {routines.length === 0 ? <EmptyState title={t('routines')} body={t('dashNoWorkout')} /> : null}
             {routines.map((routine) => (
               <View key={routine.id} style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
                 <PressableScale
@@ -90,10 +103,3 @@ export default function TrainScreen() {
   );
 }
 
-function Row({ label, onPress }: { label: string; onPress: () => void }) {
-  return (
-    <PressableScale feedback="row" haptic="selection" onPress={onPress} style={{ paddingVertical: 6 }}>
-      <AppText variant="body">{label}</AppText>
-    </PressableScale>
-  );
-}

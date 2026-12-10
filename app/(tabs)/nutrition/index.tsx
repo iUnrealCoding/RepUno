@@ -13,6 +13,7 @@ import { formatDay, isToday } from '@/features/dates';
 import { useApp } from '@/features/state';
 import { displayEnergy, formatEnergy, formatNumber } from '@/features/units/convert';
 import { CountUp } from '@/ui/count-up';
+import { SwipeRow } from '@/ui/system';
 import { DaySwitcher } from '@/ui/day-switcher';
 import { Glass } from '@/ui/glass';
 import { ActivityRings, GlowRing } from '@/ui/glow-ring';
@@ -187,6 +188,7 @@ export default function TodayScreen() {
                 </AppText>
               ) : (
                 rows.map((entry) => (
+                  <SwipeRow key={entry.id} onDelete={() => void deleteEntry(entry.id).then(refresh)} onEdit={() => openEntry(entry, date)}>
                   <EntryRow
                     key={entry.id}
                     entry={entry}
@@ -198,6 +200,7 @@ export default function TodayScreen() {
                       void deleteEntry(entry.id).then(refresh);
                     }}
                   />
+                  </SwipeRow>
                 ))
               )}
               <PressableScale

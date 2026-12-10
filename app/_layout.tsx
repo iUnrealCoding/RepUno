@@ -1,11 +1,24 @@
+import { useFonts } from 'expo-font';
 import { Stack } from 'expo-router/stack';
+import { useEffect } from 'react';
 import { GestureHandlerRootView } from 'react-native-gesture-handler';
+import * as SplashScreen from 'expo-splash-screen';
 
 import { AuthProvider } from '@/features/auth/session';
 import { AppState } from '@/features/state';
 import { ThemeProvider, useColors, useStackScreenOptions } from '@/ui/theme-context';
 
+void SplashScreen.preventAutoHideAsync().catch(() => undefined);
+
 export default function RootLayout() {
+  const [loaded] = useFonts({
+    SpaceGrotesk: require('../assets/fonts/SpaceGrotesk-Bold.ttf'),
+    SpaceGroteskMedium: require('../assets/fonts/SpaceGrotesk-Medium.ttf'),
+  });
+  useEffect(() => {
+    if (loaded) void SplashScreen.hideAsync().catch(() => undefined);
+  }, [loaded]);
+  if (!loaded) return null;
   return (
     <GestureHandlerRootView style={{ flex: 1 }}>
       <ThemeProvider>

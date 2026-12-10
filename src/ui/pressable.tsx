@@ -1,9 +1,10 @@
 import * as Haptics from 'expo-haptics';
-import { useCallback, type ReactNode } from 'react';
-import { Pressable, type PressableProps, type StyleProp, type ViewStyle } from 'react-native';
+import { useCallback, useEffect, useState, type ReactNode } from 'react';
+import { AccessibilityInfo, Pressable, type PressableProps, type StyleProp, type ViewStyle } from 'react-native';
 import Animated, { Easing, useAnimatedStyle, useSharedValue, withTiming } from 'react-native-reanimated';
 
-import { colors, motion } from './theme';
+import { motion } from './theme';
+import { useColors } from './theme-context';
 
 const EASE_OUT = Easing.bezier(0.23, 1, 0.32, 1);
 
@@ -23,18 +24,25 @@ export function PressableScale({
   style?: StyleProp<ViewStyle>;
   children: ReactNode;
 }) {
+  const colors = useColors();
+  const [reduceMotion, setReduceMotion] = useState(false);
   const scale = useSharedValue(1);
   const opacity = useSharedValue(1);
+  useEffect(() => {
+    void AccessibilityInfo.isReduceMotionEnabled().then(setReduceMotion);
+    const subscription = AccessibilityInfo.addEventListener('reduceMotionChanged', setReduceMotion);
+    return () => subscription.remove();
+  }, []);
   const animated = useAnimatedStyle(() => ({
     transform: [{ scale: scale.get() }],
     opacity: opacity.get(),
   }));
 
   const pressIn = useCallback(() => {
-    if (feedback === 'scale') {
+    if (!reduceMotion && feedback === 'scale') {
       scale.set(withTiming(motion.pressScale, { duration: motion.pressMs, easing: EASE_OUT }));
       opacity.set(withTiming(0.72, { duration: motion.pressMs, easing: EASE_OUT }));
-    } else {
+    } else if (!reduceMotion) {
       opacity.set(withTiming(0.55, { duration: motion.pressMs, easing: EASE_OUT }));
     }
     if (process.env.EXPO_OS !== 'ios' || haptic === 'none') return;
@@ -42,7 +50,7 @@ export function PressableScale({
     else if (haptic === 'success') void Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
     else if (haptic === 'medium') void Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium);
     else void Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
-  }, [feedback, haptic, opacity, scale]);
+  }, [feedback, haptic, opacity, reduceMotion, scale]);
 
   const pressOut = useCallback(() => {
     scale.set(withTiming(1, { duration: motion.pressMs, easing: EASE_OUT }));
@@ -58,7 +66,7 @@ export function PressableScale({
       onPressOut={pressOut}
       style={({ pressed }) => [
         { minHeight: 44, minWidth: 44, justifyContent: 'center' },
-        feedback === 'row' && pressed ? { backgroundColor: colors.surfaceElevated } : null,
+        feedback === 'row' && pressed ? { backgroundColor: colors.separator } : null,
         style,
       ]}
     >

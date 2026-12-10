@@ -7,6 +7,7 @@ import { useApp } from '@/features/state';
 import { readRemoteConfig } from '@/features/remote/sync';
 import { supabase } from '@/features/supabase/client';
 import { Glass } from '@/ui/glass';
+import { Badge } from '@/ui/system';
 import { AppText } from '@/ui/text';
 import { space } from '@/ui/theme';
 
@@ -38,8 +39,9 @@ export default function PlansScreen() {
           <AppText variant="title3">{tier}</AppText>
         </Glass>
         {TIERS.map((plan) => (
-          <Glass key={plan.id}>
-            <AppText variant="headline">{plan.name}</AppText>
+          <Glass key={plan.id} glow={plan.id === 'pro' ? '#FA114F' : plan.id === tier ? '#1EE4E1' : undefined} style={{ gap: space.sm }}>
+            <Badge label={plan.id === tier ? t('currentPlan') : plan.name} />
+            <AppText variant="title1">{plan.name}</AppText>
             <AppText variant="body" tone="secondary">{plan.detail}</AppText>
           </Glass>
         ))}

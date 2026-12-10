@@ -1,7 +1,8 @@
 import { CameraView, useCameraPermissions } from 'expo-camera';
 import { router, useLocalSearchParams } from 'expo-router';
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { View } from 'react-native';
+import Animated, { useAnimatedStyle, useSharedValue, withRepeat, withTiming } from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { lookupBarcode } from '@/db/food';
@@ -52,6 +53,7 @@ export default function BarcodeScreen() {
         barcodeScannerSettings={{ barcodeTypes: ['ean13', 'ean8', 'upc_a', 'upc_e', 'code128'] }}
         onBarcodeScanned={locked ? undefined : (event) => void onScan(event.data)}
       />
+      <Reticle />
       <View style={{ position: 'absolute', top: insets.top + 8, left: space.md, right: space.md, gap: space.sm }}>
         <PressableScale haptic="selection" onPress={() => router.back()}>
           <AppText variant="body" tone="onAccent">
@@ -73,6 +75,19 @@ export default function BarcodeScreen() {
           />
         ) : null}
       </View>
+    </View>
+  );
+}
+
+function Reticle() {
+  const shift = useSharedValue(0);
+  useEffect(() => {
+    shift.set(withRepeat(withTiming(1, { duration: 1400 }), -1, true));
+  }, [shift]);
+  const line = useAnimatedStyle(() => ({ transform: [{ translateY: shift.get() * 180 }] }));
+  return (
+    <View pointerEvents="none" style={{ position: 'absolute', top: '28%', alignSelf: 'center', width: 240, height: 240, borderRadius: 28, borderWidth: 1, borderColor: colors.onAccent, zIndex: 1 }}>
+      <Animated.View style={[{ position: 'absolute', left: 16, right: 16, height: 2, backgroundColor: colors.move }, line]} />
     </View>
   );
 }

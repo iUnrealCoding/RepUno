@@ -23,6 +23,8 @@ import { useApp } from '@/features/state';
 import { parseDecimal } from '@/features/units/convert';
 import { Button } from '@/ui/button';
 import { Glass } from '@/ui/glass';
+import { GlowRing } from '@/ui/glow-ring';
+import { SwipeRow } from '@/ui/system';
 import { Icon } from '@/ui/icon';
 import { PressableScale } from '@/ui/pressable';
 import { AppText } from '@/ui/text';
@@ -162,7 +164,8 @@ export default function WorkoutScreen() {
                 </AppText>
               ) : null}
               {logged.map((set) => (
-                <View key={set.id} style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
+                <SwipeRow key={set.id} onDelete={() => void deleteSet(set.id).then(reload)}>
+                <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8, minHeight: 48 }}>
                   <AppText variant="body" style={{ flex: 1 }}>
                     {setLine(set)}
                     {set.rpe != null ? `  RPE ${set.rpe}` : ''}
@@ -177,6 +180,7 @@ export default function WorkoutScreen() {
                     <Icon name="trash" color={colors.textTertiary} size={18} />
                   </PressableScale>
                 </View>
+                </SwipeRow>
               ))}
               <View style={{ flexDirection: 'row', gap: 8 }}>
                 <TextInput
@@ -251,21 +255,22 @@ export default function WorkoutScreen() {
       </ScrollView>
       {remain > 0 ? (
         <View style={restBar}>
-          <AppText variant="title3">
-            {t('rest')} {clock(remain * 1000)}
-          </AppText>
-          <PressableScale
-            haptic="selection"
-            onPress={() => {
-              restUntil.current = null;
-              setRemain(0);
-              void clearRestNotification();
-            }}
-          >
-            <AppText variant="body" tone="accent">
-              {t('skipRest')}
-            </AppText>
-          </PressableScale>
+          <GlowRing progress={Math.min(1, remain / 90)} color={colors.stand} size={72} stroke={8} label={t('rest')}>
+            <AppText variant="caption1">{clock(remain * 1000)}</AppText>
+          </GlowRing>
+          <View style={{ flex: 1, gap: 4 }}>
+            <AppText variant="headline">{t('rest')}</AppText>
+            <PressableScale
+              haptic="selection"
+              onPress={() => {
+                restUntil.current = null;
+                setRemain(0);
+                void clearRestNotification();
+              }}
+            >
+              <AppText variant="body" tone="accent">{t('skipRest')}</AppText>
+            </PressableScale>
+          </View>
         </View>
       ) : null}
     </>
@@ -293,10 +298,12 @@ const restBar = {
   left: 16,
   right: 16,
   bottom: 24,
-  padding: 16,
-  borderRadius: 22,
-  backgroundColor: colors.surfaceElevated,
+  padding: 12,
+  borderRadius: 28,
+  borderWidth: 1,
+  borderColor: colors.separator,
+  backgroundColor: colors.canvas,
   flexDirection: 'row' as const,
-  justifyContent: 'space-between' as const,
   alignItems: 'center' as const,
+  gap: 12,
 };

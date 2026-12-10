@@ -9,9 +9,12 @@ import { useApp } from '@/features/state';
 import { parseDecimal } from '@/features/units/convert';
 import { Button } from '@/ui/button';
 import { Glass } from '@/ui/glass';
+import { ActivityRings } from '@/ui/glow-ring';
+import { MeshBackdrop } from '@/ui/hero';
+import { NavHeader } from '@/ui/system';
 import { PressableScale } from '@/ui/pressable';
 import { AppText } from '@/ui/text';
-import { colors, space } from '@/ui/theme';
+import { colors, rings, space } from '@/ui/theme';
 
 const ACTIVITIES: ActivityLevel[] = ['sedentary', 'light', 'moderate', 'high', 'very_high'];
 const ACTIVITY_HINT = {
@@ -138,7 +141,7 @@ export default function OnboardingScreen() {
         ))}
       </View>
       <Animated.View key={step} entering={FadeInDown.duration(320)} style={{ gap: space.lg }}>
-      <AppText variant="largeTitle">{titles[step]}</AppText>
+      <NavHeader title={titles[step] ?? ''} subtitle="UnoRep" />
 
       {step === 0 ? (
         <View style={{ gap: space.sm }}>
@@ -170,7 +173,16 @@ export default function OnboardingScreen() {
         </View>
       ) : null}
       {step === 6 ? (
-        <View style={{ gap: space.md }}>
+        <MeshBackdrop>
+        <View style={{ gap: space.md, alignItems: 'center' }}>
+          <ActivityRings
+            size={180}
+            tracks={[
+              { progress: 0.72, color: rings.calories, label: t('calories') },
+              { progress: 0.64, color: rings.protein, label: t('protein') },
+              { progress: 0.5, color: rings.carbs, label: t('carbs') },
+            ]}
+          />
           <AppText variant="footnote" tone="secondary">
             {t('targetsHint')}
           </AppText>
@@ -179,6 +191,7 @@ export default function OnboardingScreen() {
           <BigField value={fat} onChange={setFat} suffix="g" label={t('fat')} />
           <BigField value={carbs} onChange={setCarbs} suffix="g" label={t('carbs')} />
         </View>
+        </MeshBackdrop>
       ) : null}
 
       {error ? (

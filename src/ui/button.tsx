@@ -13,13 +13,19 @@ export function Button({
 }: {
   label: string;
   onPress: () => void;
-  variant?: 'primary' | 'secondary';
+  variant?: 'primary' | 'secondary' | 'plain' | 'destructive';
   style?: StyleProp<ViewStyle>;
 }) {
   const colors = useColors();
-  const primary = variant === 'primary';
+  const filled = variant === 'primary' || variant === 'destructive';
+  const background = variant === 'primary' ? colors.accent : variant === 'destructive' ? colors.move : 'transparent';
   return (
-    <PressableScale onPress={onPress} haptic={primary ? 'light' : 'selection'} style={style}>
+    <PressableScale
+      accessibilityLabel={label}
+      onPress={onPress}
+      haptic={variant === 'destructive' ? 'medium' : 'light'}
+      style={style}
+    >
       <View
         style={{
           minHeight: 52,
@@ -28,10 +34,12 @@ export function Button({
           alignItems: 'center',
           justifyContent: 'center',
           paddingHorizontal: 20,
-          backgroundColor: primary ? colors.accent : colors.surfaceElevated,
+          backgroundColor: background,
+          borderWidth: filled ? 0 : 1,
+          borderColor: colors.separator,
         }}
       >
-        <AppText variant="headline" tone={primary ? 'onAccent' : 'primary'}>
+        <AppText variant="headline" tone={filled ? 'onAccent' : variant === 'plain' ? 'accent' : 'primary'}>
           {label}
         </AppText>
       </View>
