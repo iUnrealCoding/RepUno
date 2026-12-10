@@ -125,6 +125,14 @@ export default function ProgressScreen() {
           </Glass>
         ) : null}
 
+        <PressableScale haptic="selection" onPress={() => router.push('/analytics')}>
+          <Glass>
+            <AppText variant="headline">{t('analytics')}</AppText>
+            <AppText variant="footnote" tone="secondary">
+              {t('weeklyVolume')}
+            </AppText>
+          </Glass>
+        </PressableScale>
         <PressableScale haptic="selection" onPress={() => router.push('/recover')}>
           <Glass>
             <AppText variant="headline">{t('recover')}</AppText>

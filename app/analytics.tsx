@@ -1,0 +1,187 @@
+import { Stack, useFocusEffect } from 'expo-router';
+import { useCallback, useState } from 'react';
+import { ActivityIndicator, ScrollView, View } from 'react-native';
+
+import { listEntries } from '@/db/user';
+import { listCustomExercises, listFinishedWorkouts, setsForWorkout, type CustomExercise } from '@/db/train';
+import { bestEstimates, nutritionAdherence, volumeByMuscle } from '@/features/analytics/compute';
+import { addDays, todayISO } from '@/features/dates';
+import { daysBetween } from '@/features/home/summary';
+import { useApp } from '@/features/state';
+import { catalogById, exerciseTitle, MUSCLE_LABEL } from '@/features/train/catalog';
+import { formatNumber } from '@/features/units/convert';
+import { Button } from '@/ui/button';
+import { Glass } from '@/ui/glass';
+import { LineChart } from '@/ui/line-chart';
+import { AppText } from '@/ui/text';
+import { colors, space } from '@/ui/theme';
+
+type Report = {
+  volume: { muscle: string; volume: number }[];
+  adherence: number;
+  frequency: number[];
+  prs: { key: string; when: number; e1rm: number }[];
+  trends: { key: string; points: number[] }[];
+};
+
+export default function AnalyticsScreen() {
+  const { t, language, profile } = useApp();
+  const [report, setReport] = useState<Report | null>(null);
+  const [custom, setCustom] = useState<CustomExercise[]>([]);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState<string | null>(null);
+
+  const load = useCallback(() => {
+    setError(null);
+    void buildReport(profile?.kcalTarget ?? 0)
+      .then((result) => {
+        setReport(result.report);
+        setCustom(result.custom);
+        setLoading(false);
+      })
+      .catch(() => {
+        setError(t('couldNotOpen'));
+        setLoading(false);
+      });
+  }, [profile?.kcalTarget, t]);
+
+  useFocusEffect(
+    useCallback(() => {
+      setLoading(true);
+      load();
+    }, [load]),
+  );
+
+  return (
+    <>
+      <Stack.Title large>{t('analytics')}</Stack.Title>
+      <ScrollView contentInsetAdjustmentBehavior="automatic" contentContainerStyle={{ paddingHorizontal: space.md, paddingBottom: space.xxl, gap: space.lg }}>
+        {loading ? <ActivityIndicator color={colors.textSecondary} /> : null}
+        {error ? (
+          <Glass>
+            <AppText variant="body">{error}</AppText>
+            <Button label={t('retry')} onPress={load} />
+          </Glass>
+        ) : null}
+        {report && report.volume.length === 0 && report.prs.length === 0 ? (
+          <AppText variant="body" tone="secondary">
+            {t('analyticsEmpty')}
+          </AppText>
+        ) : null}
+        {report ? (
+          <>
+            <Glass style={{ gap: space.sm }}>
+              <AppText variant="headline">{t('weeklyVolume')}</AppText>
+              {report.volume.length === 0 ? (
+                <AppText variant="body" tone="secondary">
+                  {t('analyticsEmpty')}
+                </AppText>
+              ) : (
+                report.volume.map((row) => (
+                  <View key={row.muscle} style={{ flexDirection: 'row', justifyContent: 'space-between' }}>
+                    <AppText variant="body">{MUSCLE_LABEL[language][row.muscle as keyof typeof MUSCLE_LABEL.en] ?? row.muscle}</AppText>
+                    <AppText variant="body" tone="secondary">
+                      {formatNumber(row.volume, 0, language)} kg
+                    </AppText>
+                  </View>
+                ))
+              )}
+            </Glass>
+            <Glass>
+              <AppText variant="headline">{t('frequency')}</AppText>
+              {report.frequency.every((value) => value === 0) ? (
+                <AppText variant="body" tone="secondary">
+                  {t('analyticsEmpty')}
+                </AppText>
+              ) : (
+                <LineChart values={report.frequency} color={colors.stand} />
+              )}
+              <AppText variant="footnote" tone="secondary">
+                {t('nutritionAdherence')} {Math.round(report.adherence * 100)}%
+              </AppText>
+            </Glass>
+            <Glass style={{ gap: space.sm }}>
+              <AppText variant="headline">{t('strengthTrends')}</AppText>
+              {report.trends.length === 0 ? (
+                <AppText variant="body" tone="secondary">
+                  {t('analyticsEmpty')}
+                </AppText>
+              ) : (
+                report.trends.map((trend) => (
+                  <View key={trend.key} style={{ gap: 4 }}>
+                    <AppText variant="body">{exerciseTitle(trend.key, custom, language)}</AppText>
+                    <LineChart values={trend.points} color={colors.accent} height={90} />
+                  </View>
+                ))
+              )}
+            </Glass>
+            <Glass style={{ gap: 8 }}>
+              <AppText variant="headline">{t('prTimeline')}</AppText>
+              {report.prs.length === 0 ? (
+                <AppText variant="body" tone="secondary">
+                  {t('noPrs')}
+                </AppText>
+              ) : (
+                report.prs.slice(0, 12).map((pr) => (
+                  <AppText key={`${pr.key}-${pr.when}`} variant="footnote">
+                    {new Date(pr.when).toLocaleDateString(language === 'de' ? 'de-DE' : 'en-GB')} · {exerciseTitle(pr.key, custom, language)} · {formatNumber(pr.e1rm, 1, language)}
+                  </AppText>
+                ))
+              )}
+            </Glass>
+          </>
+        ) : null}
+      </ScrollView>
+    </>
+  );
+}
+
+async function buildReport(target: number): Promise<{ report: Report; custom: CustomExercise[] }> {
+  const today = todayISO();
+  const week = daysBetween(addDays(today, -6), today);
+  const [finished, custom, ...dayEntries] = await Promise.all([
+    listFinishedWorkouts(),
+    listCustomExercises(),
+    ...week.map((date) => listEntries(date)),
+  ]);
+  const recent = finished.filter((row) => (row.finishedAt ?? 0) >= Date.now() - 7 * 86_400_000);
+  const sets = (await Promise.all(recent.map((row) => setsForWorkout(row.id)))).flat();
+  const volume = volumeByMuscle(sets, (key) => catalogById(key)?.muscle ?? null);
+  const adherence = nutritionAdherence(
+    dayEntries.map((entries) => entries.reduce((sum, entry) => sum + (entry.values.kcal ?? 0), 0)),
+    target,
+  );
+  const frequency = [3, 2, 1, 0].map((weeksAgo) => {
+    const start = Date.now() - (weeksAgo + 1) * 7 * 86_400_000;
+    const end = Date.now() - weeksAgo * 7 * 86_400_000;
+    return finished.filter((row) => {
+      const when = row.finishedAt ?? 0;
+      return when >= start && when < end;
+    }).length;
+  });
+  const history = new Map<string, { when: number; estimate: number }[]>();
+  const prs: Report['prs'] = [];
+  const best = new Map<string, number>();
+  const ordered = [...finished].sort((a, b) => (a.finishedAt ?? 0) - (b.finishedAt ?? 0));
+  for (const workout of ordered) {
+    const logged = await setsForWorkout(workout.id);
+    const keys = [...new Set(logged.map((set) => set.exerciseKey))];
+    for (const key of keys) {
+      const estimate = bestEstimates(logged.filter((set) => set.exerciseKey === key));
+      if (estimate == null) continue;
+      const series = history.get(key) ?? [];
+      series.push({ when: workout.finishedAt ?? 0, estimate });
+      history.set(key, series);
+      const previous = best.get(key) ?? 0;
+      if (estimate > previous + 0.05) {
+        best.set(key, estimate);
+        prs.push({ key, when: workout.finishedAt ?? 0, e1rm: estimate });
+      }
+    }
+  }
+  const trends = [...history.entries()]
+    .sort((a, b) => b[1].length - a[1].length)
+    .slice(0, 3)
+    .map(([key, points]) => ({ key, points: points.map((point) => point.estimate) }));
+  return { report: { volume, adherence, frequency, prs: prs.reverse(), trends }, custom };
+}

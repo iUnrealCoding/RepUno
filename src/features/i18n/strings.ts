@@ -270,6 +270,13 @@ const en = {
   adviceRest: 'Rest today.',
   adviceDeload: 'Keep the session easy.',
   adviceTrain: 'You are ready to train.',
+  analytics: 'Analytics',
+  weeklyVolume: 'Weekly volume',
+  frequency: 'Training frequency',
+  strengthTrends: 'Strength',
+  prTimeline: 'PR timeline',
+  nutritionAdherence: 'Nutrition on target',
+  analyticsEmpty: 'Finish a few sessions and this fills in.',
 } as const;
 
 export type CopyKey = keyof typeof en;
@@ -544,6 +551,13 @@ const de: Record<CopyKey, string> = {
   adviceRest: 'Heute ruhen.',
   adviceDeload: 'Die Einheit leicht halten.',
   adviceTrain: 'Du kannst trainieren.',
+  analytics: 'Analyse',
+  weeklyVolume: 'Wochenvolumen',
+  frequency: 'Trainingshäufigkeit',
+  strengthTrends: 'Kraft',
+  prTimeline: 'PR-Verlauf',
+  nutritionAdherence: 'Ernährung im Ziel',
+  analyticsEmpty: 'Ein paar Einheiten, dann füllt sich das.',
 };
 
 export function translate(lang: Lang, key: CopyKey): string {
