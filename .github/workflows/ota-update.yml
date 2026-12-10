@@ -78,4 +78,4 @@ jobs:
         if: steps.gate.outputs.publish == 'true' && steps.token.outputs.present == 'true'
         env:
           EXPO_TOKEN: ${{ secrets.EXPO_TOKEN }}
-        run: npx eas-cli update --channel production --platform ios --non-interactive
+        run: npx eas-cli update --channel production --platform ios --environment production --non-interactive
