@@ -17,6 +17,7 @@ import {
   type TrainSet,
 } from '@/db/train';
 import { exerciseTitle } from '@/features/train/catalog';
+import { suggestOverload } from '@/features/train/programs';
 import { clearRestNotification, scheduleRestEnd } from '@/features/train/rest';
 import { useApp } from '@/features/state';
 import { parseDecimal } from '@/features/units/convert';
@@ -155,6 +156,11 @@ export default function WorkoutScreen() {
               <AppText variant="caption1" tone="secondary">
                 {t('previousSession')}: {last.length === 0 ? t('noHistory') : last.map(setLine).join('  ')}
               </AppText>
+              {suggestOverload(last) != null ? (
+                <AppText variant="caption1" tone="accent">
+                  {t('overloadHint')} {suggestOverload(last)} {t('kgLabel')}
+                </AppText>
+              ) : null}
               {logged.map((set) => (
                 <View key={set.id} style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
                   <AppText variant="body" style={{ flex: 1 }}>

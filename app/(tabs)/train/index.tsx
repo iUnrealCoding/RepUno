@@ -47,6 +47,7 @@ export default function TrainScreen() {
           }}
         />
         <Glass>
+          <Row label={t('programs')} onPress={() => router.push('/programs')} />
           <Row label={t('library')} onPress={() => router.push('/library')} />
           <Row label={t('history')} onPress={() => router.push('/workout-history')} />
         </Glass>
