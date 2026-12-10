@@ -3,6 +3,11 @@ export type CoachResult = {
   includePlan: boolean;
   planName: string;
   days: { name: string; notes: string; exerciseIds: string[] }[];
+  estimateName: string;
+  estimateKcal: number;
+  estimateProteinG: number;
+  estimateCarbsG: number;
+  estimateFatG: number;
 };
 
 export function extractJson(text: string): unknown {
@@ -33,5 +38,14 @@ export function parseCoachResult(value: unknown): CoachResult {
     includePlan: record.includePlan === true,
     planName: typeof record.planName === 'string' ? record.planName : '',
     days,
+    estimateName: typeof record.estimateName === 'string' ? record.estimateName : '',
+    estimateKcal: numberOrZero(record.estimateKcal),
+    estimateProteinG: numberOrZero(record.estimateProteinG),
+    estimateCarbsG: numberOrZero(record.estimateCarbsG),
+    estimateFatG: numberOrZero(record.estimateFatG),
   };
+}
+
+function numberOrZero(value: unknown): number {
+  return typeof value === 'number' && Number.isFinite(value) ? value : 0;
 }

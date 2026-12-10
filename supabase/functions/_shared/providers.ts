@@ -14,11 +14,20 @@ export type AiSecrets = {
   compatBaseUrl?: string;
 };
 
+export const DEFAULT_GEMINI_MODEL = 'gemini-3.5-flash-lite';
+
+export type CoachImage = { mime: string; data: string };
+
 export type CoachResult = {
   reply: string;
   includePlan: boolean;
   planName: string;
   days: { name: string; notes: string; exerciseIds: string[] }[];
+  estimateName: string;
+  estimateKcal: number;
+  estimateProteinG: number;
+  estimateCarbsG: number;
+  estimateFatG: number;
 };
 
 export const COACH_SCHEMA = {
@@ -41,8 +50,13 @@ export const COACH_SCHEMA = {
         required: ['name', 'notes', 'exerciseIds'],
       },
     },
+    estimateName: { type: 'string' },
+    estimateKcal: { type: 'number' },
+    estimateProteinG: { type: 'number' },
+    estimateCarbsG: { type: 'number' },
+    estimateFatG: { type: 'number' },
   },
-  required: ['reply', 'includePlan', 'planName', 'days'],
+  required: ['reply', 'includePlan', 'planName', 'days', 'estimateName', 'estimateKcal', 'estimateProteinG', 'estimateCarbsG', 'estimateFatG'],
 } as const;
 
 const GEMINI_SCHEMA = {
@@ -63,8 +77,13 @@ const GEMINI_SCHEMA = {
         required: ['name', 'notes', 'exerciseIds'],
       },
     },
+    estimateName: { type: 'STRING' },
+    estimateKcal: { type: 'NUMBER' },
+    estimateProteinG: { type: 'NUMBER' },
+    estimateCarbsG: { type: 'NUMBER' },
+    estimateFatG: { type: 'NUMBER' },
   },
-  required: ['reply', 'includePlan', 'planName', 'days'],
+  required: ['reply', 'includePlan', 'planName', 'days', 'estimateName', 'estimateKcal', 'estimateProteinG', 'estimateCarbsG', 'estimateFatG'],
 };
 
 export function normalizeProvider(value: string | undefined): AiProvider {
@@ -100,11 +119,28 @@ export function parseCoachResult(value: unknown): CoachResult {
     includePlan: record.includePlan === true,
     planName: typeof record.planName === 'string' ? record.planName : '',
     days,
+    estimateName: typeof record.estimateName === 'string' ? record.estimateName : '',
+    estimateKcal: numberOrZero(record.estimateKcal),
+    estimateProteinG: numberOrZero(record.estimateProteinG),
+    estimateCarbsG: numberOrZero(record.estimateCarbsG),
+    estimateFatG: numberOrZero(record.estimateFatG),
   };
 }
 
-export async function completeChat(settings: AiSettings, secrets: AiSecrets, system: string, user: string): Promise<string> {
+function numberOrZero(value: unknown): number {
+  return typeof value === 'number' && Number.isFinite(value) ? value : 0;
+}
+
+export function geminiParts(user: string, image?: CoachImage): { text?: string; inlineData?: { mimeType: string; data: string } }[] {
+  const parts: { text?: string; inlineData?: { mimeType: string; data: string } }[] = [{ text: user }];
+  if (image) parts.push({ inlineData: { mimeType: image.mime, data: image.data } });
+  return parts;
+}
+
+export async function completeChat(settings: AiSettings, secrets: AiSecrets, system: string, user: string, image?: CoachImage): Promise<string> {
   const provider = settings.provider;
+  if (image && provider !== 'gemini') throw new Error('vision_requires_gemini');
+  if (image && image.data.length > 6_000_000) throw new Error('image_too_large');
   if (provider === 'gemini') {
     const key = secrets.gemini;
     if (!key) throw new Error('missing_key:gemini');
@@ -115,7 +151,7 @@ export async function completeChat(settings: AiSettings, secrets: AiSecrets, sys
         headers: { 'content-type': 'application/json', 'x-goog-api-key': key },
         body: JSON.stringify({
           systemInstruction: { parts: [{ text: system }] },
-          contents: [{ role: 'user', parts: [{ text: user }] }],
+          contents: [{ role: 'user', parts: geminiParts(user, image) }],
           generationConfig: { responseMimeType: 'application/json', responseSchema: GEMINI_SCHEMA },
         }),
       },

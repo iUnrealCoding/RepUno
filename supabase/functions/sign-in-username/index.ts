@@ -1,3 +1,5 @@
+import { allow } from '../_shared/limit.ts';
+
 declare const Deno: { env: { get(name: string): string | undefined }; serve(handler: (request: Request) => Promise<Response>): void };
 
 /** Turns a username into a session without returning the email address. */
@@ -6,6 +8,12 @@ Deno.serve(async (request) => {
   const username = body.username?.trim().toLowerCase() ?? '';
   const password = body.password ?? '';
   if (!username || !password) return json({ error: 'invalid' }, 400);
+  const ip = (request.headers.get('x-forwarded-for') ?? 'unknown').split(',')[0]?.trim() || 'unknown';
+  const [byName, byIp] = await Promise.all([
+    allow(`signin:${username}`, 8, 900),
+    allow(`signin-ip:${ip}`, 20, 900),
+  ]);
+  if (!byName || !byIp) return json({ error: 'rate_limited' }, 429);
   const key = Deno.env.get('SUPABASE_SERVICE_ROLE_KEY') ?? '';
   const found = await fetch(`${Deno.env.get('SUPABASE_URL')}/rest/v1/profiles?username=eq.${encodeURIComponent(username)}&select=id`, {
     headers: { apikey: key, authorization: `Bearer ${key}` },
