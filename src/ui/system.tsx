@@ -7,6 +7,7 @@ import Animated, { useAnimatedStyle, useSharedValue, withRepeat, withSpring, wit
 import { scheduleOnRN } from 'react-native-worklets';
 import Svg, { Polyline } from 'react-native-svg';
 
+import { EmptyArt } from './brand';
 import { Glass } from './glass';
 import { PressableScale } from './pressable';
 import { AppText } from './text';
@@ -118,7 +119,8 @@ export function NumberPad({ onKey }: { onKey: (key: string) => void }) {
 
 export function EmptyState({ title, body, action, onAction }: { title: string; body: string; action?: string; onAction?: () => void }) {
   return (
-    <View style={{ gap: space.md, paddingVertical: space.xl }}>
+    <View style={{ gap: space.md, paddingVertical: space.xl, alignItems: 'center' }}>
+      <EmptyArt />
       <AppText variant="title2">{title}</AppText>
       <AppText variant="body" tone="secondary">{body}</AppText>
       {action && onAction ? <PressableScale haptic="light" onPress={onAction}><AppText variant="body" tone="accent">{action}</AppText></PressableScale> : null}

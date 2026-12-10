@@ -3,6 +3,7 @@ import { BlurMask, Canvas, Circle, Skia } from '@shopify/react-native-skia';
 import type { ReactNode } from 'react';
 import { StyleSheet, View } from 'react-native';
 
+import { LogoMark } from './brand';
 import { AppText } from './text';
 import { radius } from './theme';
 
@@ -41,7 +42,10 @@ export function DisplayHeader({ title, date, avatar = 'A' }: { title: string; da
   return (
     <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'flex-end', paddingTop: 4 }}>
       <View style={{ gap: 2, flex: 1 }}>
-        {date ? <AppText variant="kicker" tone="secondary">{date}</AppText> : null}
+        <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
+          <LogoMark size={18} />
+          {date ? <AppText variant="kicker" tone="secondary">{date}</AppText> : null}
+        </View>
         <AppText variant="largeTitle" accessibilityRole="header">{title}</AppText>
       </View>
       <View style={{ width: 40, height: 40, borderRadius: 20, borderWidth: 1, borderColor: 'rgba(255,255,255,0.2)', alignItems: 'center', justifyContent: 'center' }}>

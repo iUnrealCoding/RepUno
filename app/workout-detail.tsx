@@ -1,19 +1,22 @@
 import { Stack, useLocalSearchParams } from 'expo-router';
 import { useEffect, useState } from 'react';
-import { ScrollView } from 'react-native';
+import { ScrollView, View } from 'react-native';
 
 import { getWorkout, listCustomExercises, setsForWorkout, workoutPrs, type CustomExercise, type TrainSet, type TrainWorkout } from '@/db/train';
-import { exerciseTitle } from '@/features/train/catalog';
+import { catalogById, exerciseTitle } from '@/features/train/catalog';
 import { volumeKg } from '@/features/train/e1rm';
 import { useApp } from '@/features/state';
 import { formatNumber } from '@/features/units/convert';
+import { Burst } from '@/ui/brand';
+import { CountUp } from '@/ui/count-up';
 import { Glass } from '@/ui/glass';
-import { HeroBanner } from '@/ui/hero';
+import { MeshBackdrop } from '@/ui/hero';
+import { MuscleMap } from '@/ui/muscle-map';
 import { AppText } from '@/ui/text';
 import { space } from '@/ui/theme';
 
 export default function WorkoutDetailScreen() {
-  const { id } = useLocalSearchParams<{ id?: string }>();
+  const { id, celebrate } = useLocalSearchParams<{ id?: string; celebrate?: string }>();
   const { t, language } = useApp();
   const [workout, setWorkout] = useState<TrainWorkout | null>(null);
   const [sets, setSets] = useState<TrainSet[]>([]);
@@ -36,24 +39,43 @@ export default function WorkoutDetailScreen() {
   const volume = sets.reduce((total, set) => total + volumeKg(set.weightKg, set.reps, set.warmup), 0);
   const duration = workout.finishedAt == null ? 0 : workout.finishedAt - workout.startedAt;
   const keys = [...new Set(sets.map((set) => set.exerciseKey))];
+  const heat: Record<string, number> = {};
+  for (const key of keys) {
+    const muscle = catalogById(key)?.muscle;
+    if (muscle) heat[muscle] = 0.9;
+  }
+  const when = new Date(workout.finishedAt ?? workout.startedAt).toLocaleDateString(language === 'de' ? 'de-DE' : 'en-GB', { day: 'numeric', month: 'short' });
 
   return (
     <>
-      <Stack.Title large>{t('history')}</Stack.Title>
+      <Stack.Title large>{workout.name ?? t('history')}</Stack.Title>
       <ScrollView
         contentInsetAdjustmentBehavior="automatic"
         contentContainerStyle={{ paddingHorizontal: space.md, paddingBottom: space.xxl, gap: space.lg }}
       >
-        <HeroBanner kicker={t('train')} title={t('history')} detail={t('benchRow')} />
-        <Glass>
-          <AppText variant="title2">{formatNumber(volume, 0, language)}</AppText>
-          <AppText variant="footnote" tone="secondary">
-            {t('volume')} · {t('kgLabel')}
-          </AppText>
-          <AppText variant="title3">{clock(duration)}</AppText>
-          <AppText variant="footnote" tone="secondary">
-            {t('duration')}
-          </AppText>
+        {celebrate === '1' ? <Burst /> : null}
+        <MeshBackdrop>
+          <AppText variant="kicker" style={{ color: 'rgba(255,255,255,0.72)' }}>{when}</AppText>
+          <AppText variant="largeTitle" style={{ color: '#FFFFFF' }}>{workout.name ?? t('train')}</AppText>
+          <AppText variant="footnote" style={{ color: 'rgba(255,255,255,0.78)' }}>{t('history')}</AppText>
+        </MeshBackdrop>
+        <View style={{ flexDirection: 'row', gap: 8 }}>
+          <Glass style={{ flex: 1 }}>
+            <AppText variant="caption2" tone="tertiary">{t('volume')}</AppText>
+            <CountUp value={volume} language={language} variant="title2" />
+            <AppText variant="caption1" tone="secondary">{t('kgLabel')}</AppText>
+          </Glass>
+          <Glass style={{ flex: 1 }}>
+            <AppText variant="caption2" tone="tertiary">{t('set')}</AppText>
+            <AppText variant="title2">{sets.length}</AppText>
+          </Glass>
+          <Glass style={{ flex: 1 }}>
+            <AppText variant="caption2" tone="tertiary">{t('duration')}</AppText>
+            <AppText variant="title2">{clock(duration)}</AppText>
+          </Glass>
+        </View>
+        <Glass style={{ alignItems: 'center' }}>
+          <MuscleMap heat={heat} compact />
         </Glass>
         <Glass>
           <AppText variant="footnote" tone="secondary">

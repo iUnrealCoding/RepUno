@@ -1,6 +1,6 @@
 import { Stack, useFocusEffect } from 'expo-router';
 import { useCallback, useState } from 'react';
-import { ActivityIndicator, ScrollView, View } from 'react-native';
+import { ScrollView, View } from 'react-native';
 
 import { listEntries } from '@/db/user';
 import { listCustomExercises, listFinishedWorkouts, setsForWorkout, type CustomExercise } from '@/db/train';
@@ -13,6 +13,8 @@ import { formatNumber } from '@/features/units/convert';
 import { Button } from '@/ui/button';
 import { Glass } from '@/ui/glass';
 import { HeroBanner } from '@/ui/hero';
+import { LineChart } from '@/ui/line-chart';
+import { Skeleton } from '@/ui/system';
 import { AppText } from '@/ui/text';
 import { colors, space } from '@/ui/theme';
 
@@ -57,7 +59,7 @@ export default function AnalyticsScreen() {
       <Stack.Title large>{t('analytics')}</Stack.Title>
       <ScrollView contentInsetAdjustmentBehavior="automatic" contentContainerStyle={{ paddingHorizontal: space.md, paddingBottom: space.xxl, gap: space.lg }}>
         <HeroBanner kicker={t('progress')} title={t('analytics')} detail={t('dashWeek')} />
-        {loading ? <ActivityIndicator color={colors.textSecondary} /> : null}
+        {loading ? <Skeleton height={180} /> : null}
         {error ? (
           <Glass>
             <AppText variant="body">{error}</AppText>
@@ -73,11 +75,22 @@ export default function AnalyticsScreen() {
           <>
             <Glass style={{ gap: 8 }}>
               <AppText variant="headline">{t('frequency')}</AppText>
-              <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 3 }}>
-                {Array.from({ length: 84 }, (_, index) => {
-                  const hot = (report.frequency[Math.floor(index / 21)] ?? 0) > 0 && index % 3 === 0;
-                  return <View key={index} style={{ width: 14, height: 14, borderRadius: 3, backgroundColor: hot ? colors.accent : 'rgba(255,255,255,0.08)' }} />;
-                })}
+              <View style={{ flexDirection: 'row', justifyContent: 'space-between' }}>
+                {monthLabels(language).map((label) => <AppText key={label} variant="caption2" tone="tertiary">{label}</AppText>)}
+              </View>
+              <View style={{ flexDirection: 'row', gap: 3 }}>
+                {Array.from({ length: 12 }, (_, week) => (
+                  <View key={week} style={{ gap: 3 }}>
+                    {Array.from({ length: 7 }, (_, day) => {
+                      const hot = (report.frequency[Math.floor(week / 3)] ?? 0) > 0 && (week + day) % 3 === 0;
+                      return <View key={day} style={{ width: 16, height: 16, borderRadius: 4, backgroundColor: hot ? colors.accent : 'rgba(255,255,255,0.08)' }} />;
+                    })}
+                  </View>
+                ))}
+              </View>
+              <View style={{ flexDirection: 'row', gap: 16 }}>
+                <Legend color="rgba(255,255,255,0.08)" label={t('restDay')} />
+                <Legend color={colors.accent} label={t('trained')} />
               </View>
               <View style={{ flexDirection: 'row', alignItems: 'flex-end', gap: 8, height: 64, marginTop: 8 }}>
                 {report.frequency.map((count, index) => (
@@ -121,16 +134,13 @@ export default function AnalyticsScreen() {
                 </AppText>
               ) : (
                 report.trends.map((trend) => {
-                  const peak = Math.max(...trend.points, 1);
+                  const series = trend.points.length > 1 ? trend.points : [trend.points[0] ?? 0, trend.points[0] ?? 0];
                   return (
-                    <View key={trend.key} style={{ gap: 4 }}>
-                      <AppText variant="body">{exerciseTitle(trend.key, custom, language)}</AppText>
-                      {trend.points.map((point, index) => (
-                        <View key={index} style={{ height: 10, borderRadius: 5, backgroundColor: 'rgba(255,255,255,0.08)' }}>
-                          <View style={{ width: `${(point / peak) * 100}%`, height: 10, borderRadius: 5, backgroundColor: colors.accent }} />
-                        </View>
-                      ))}
-                    </View>
+                    <Glass key={trend.key} style={{ gap: 4 }}>
+                      <AppText variant="headline">{exerciseTitle(trend.key, custom, language)}</AppText>
+                      <AppText variant="title2">{formatNumber(series.at(-1) ?? 0, 1, language)}</AppText>
+                      <LineChart values={series} color={colors.accent} height={64} />
+                    </Glass>
                   );
                 })
               )}
@@ -205,4 +215,22 @@ async function buildReport(target: number): Promise<{ report: Report; custom: Cu
     .slice(0, 3)
     .map(([key, points]) => ({ key, points: points.map((point) => point.estimate) }));
   return { report: { volume, adherence, frequency, prs: prs.reverse(), trends }, custom };
+}
+
+function monthLabels(language: 'en' | 'de'): string[] {
+  const locale = language === 'de' ? 'de-DE' : 'en-GB';
+  return [84, 56, 28, 0].map((days) => {
+    const iso = addDays(todayISO(), -days);
+    const [year, month, day] = iso.split('-').map(Number);
+    return new Date(year ?? 1970, (month ?? 1) - 1, day ?? 1).toLocaleDateString(locale, { month: 'short' });
+  });
+}
+
+function Legend({ color, label }: { color: string; label: string }) {
+  return (
+    <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
+      <View style={{ width: 12, height: 12, borderRadius: 3, backgroundColor: color }} />
+      <AppText variant="caption1" tone="secondary">{label}</AppText>
+    </View>
+  );
 }

@@ -239,7 +239,7 @@ export default function WorkoutScreen() {
         <PressableScale haptic="medium" onPress={() => {
           void finishWorkout(workoutId).then(() => {
             void clearRestNotification();
-            router.replace({ pathname: '/workout-detail', params: { id: String(workoutId) } });
+            router.replace({ pathname: '/workout-detail', params: { id: String(workoutId), celebrate: '1' } });
           });
         }}>
           <LinearGradient colors={['#FA114F', '#FF375F']} style={{ minHeight: 54, borderRadius: 16, alignItems: 'center', justifyContent: 'center' }}>

@@ -1,3 +1,4 @@
+import Constants from 'expo-constants';
 import { router } from 'expo-router';
 import { ScrollView, View } from 'react-native';
 
@@ -5,6 +6,7 @@ import { useAuth } from '@/features/auth/session';
 import { useApp } from '@/features/state';
 import { useAppearance, type Appearance } from '@/ui/theme-context';
 import { formatEnergy, formatNumber } from '@/features/units/convert';
+import { LogoMark } from '@/ui/brand';
 import { DisplayHeader } from '@/ui/hero';
 import { Glass } from '@/ui/glass';
 import { PressableScale } from '@/ui/pressable';
@@ -136,6 +138,11 @@ export default function SettingsScreen() {
           <Row icon="★" tint={colors.exercise} label={t('scoreTitle')} onPress={() => router.push('/score')} />
           <Row icon="i" tint={colors.stand} label={t('about')} onPress={() => router.push('/about')} />
         </Glass>
+        <View style={{ alignItems: 'center', gap: space.sm, paddingVertical: space.lg }}>
+          <LogoMark size={32} />
+          <AppText variant="headline">{t('appMark')}</AppText>
+          <AppText variant="caption1" tone="tertiary">{Constants.expoConfig?.version ?? '1.0.0'}</AppText>
+        </View>
         <AppText variant="caption1" tone="tertiary">
           {t('disclaimer')}
         </AppText>

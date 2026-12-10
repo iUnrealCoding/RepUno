@@ -112,7 +112,7 @@ export default function OnboardingScreen() {
     router.replace('/(tabs)/home');
   }
 
-  const titles = [t('questionSex'), t('questionAge'), t('questionHeight'), t('questionWeight'), t('questionActivity'), t('questionGoal'), t('questionReview')];
+  const titles = [t('questionSex'), t('questionAge'), t('questionHeight'), t('questionWeight'), t('questionActivity'), t('questionGoal'), t('yourPlan')];
 
   return (
     <ScrollView
@@ -145,8 +145,8 @@ export default function OnboardingScreen() {
 
       {step === 0 ? (
         <View style={{ gap: space.sm }}>
-          <Choice label={t('female')} selected={sex === 'female'} onPress={() => setSex('female')} />
-          <Choice label={t('male')} selected={sex === 'male'} onPress={() => setSex('male')} />
+          <Choice icon="♀" label={t('female')} selected={sex === 'female'} onPress={() => setSex('female')} />
+          <Choice icon="♂" label={t('male')} selected={sex === 'male'} onPress={() => setSex('male')} />
         </View>
       ) : null}
       {step === 1 ? <BigField value={age} onChange={setAge} suffix={t('years')} /> : null}
@@ -157,6 +157,7 @@ export default function OnboardingScreen() {
           {ACTIVITIES.map((item) => (
             <Choice
               key={item}
+              icon={item === 'sedentary' ? '○' : item === 'light' ? '🚶' : item === 'moderate' ? '🏃' : item === 'high' ? '💪' : '⚡'}
               label={t(ACTIVITY_LABEL[item])}
               hint={t(ACTIVITY_HINT[item])}
               selected={activity === item}
@@ -167,9 +168,9 @@ export default function OnboardingScreen() {
       ) : null}
       {step === 5 ? (
         <View style={{ gap: space.sm }}>
-          <Choice label={t('cut')} hint={t('cutHint')} selected={goal === 'cut'} onPress={() => setGoal('cut')} />
-          <Choice label={t('maintain')} hint={t('maintainHint')} selected={goal === 'maintain'} onPress={() => setGoal('maintain')} />
-          <Choice label={t('bulk')} hint={t('bulkHint')} selected={goal === 'bulk'} onPress={() => setGoal('bulk')} />
+          <Choice icon="↓" label={t('cut')} hint={t('cutHint')} selected={goal === 'cut'} onPress={() => setGoal('cut')} />
+          <Choice icon="→" label={t('maintain')} hint={t('maintainHint')} selected={goal === 'maintain'} onPress={() => setGoal('maintain')} />
+          <Choice icon="↑" label={t('bulk')} hint={t('bulkHint')} selected={goal === 'bulk'} onPress={() => setGoal('bulk')} />
         </View>
       ) : null}
       {step === 6 ? (
@@ -178,11 +179,19 @@ export default function OnboardingScreen() {
           <ActivityRings
             size={180}
             tracks={[
-              { progress: 0.72, color: rings.calories, label: t('calories') },
-              { progress: 0.64, color: rings.protein, label: t('protein') },
-              { progress: 0.5, color: rings.carbs, label: t('carbs') },
+              { progress: 0.86, color: rings.calories, label: t('calories') },
+              { progress: 0.7, color: rings.protein, label: t('protein') },
+              { progress: 0.55, color: rings.carbs, label: t('carbs') },
             ]}
-          />
+          >
+            <AppText variant="title1">{kcal || String(parsed?.kcal ?? '')}</AppText>
+            <AppText variant="caption1" tone="secondary">{t('kcal')}</AppText>
+          </ActivityRings>
+          <View style={{ flexDirection: 'row', gap: 8, alignSelf: 'stretch' }}>
+            <Glass style={{ flex: 1 }}><AppText variant="caption2" tone="exercise">{t('protein')}</AppText><AppText variant="title3">{protein || parsed?.proteinG} g</AppText></Glass>
+            <Glass style={{ flex: 1 }}><AppText variant="caption2" tone="stand">{t('carbs')}</AppText><AppText variant="title3">{carbs || parsed?.carbsG} g</AppText></Glass>
+            <Glass style={{ flex: 1 }}><AppText variant="caption2" tone="accent">{t('fat')}</AppText><AppText variant="title3">{fat || parsed?.fatG} g</AppText></Glass>
+          </View>
           <AppText variant="footnote" tone="secondary">
             {t('targetsHint')}
           </AppText>
@@ -213,11 +222,13 @@ export default function OnboardingScreen() {
 }
 
 function Choice({
+  icon,
   label,
   hint,
   selected,
   onPress,
 }: {
+  icon: string;
   label: string;
   hint?: string;
   selected: boolean;
@@ -226,7 +237,9 @@ function Choice({
   return (
     <PressableScale haptic="selection" onPress={onPress}>
       <Glass highlighted={selected} style={{ minHeight: 76, flexDirection: 'row', alignItems: 'center', gap: 12 }}>
-        <View style={{ width: 40, height: 40, borderRadius: 20, backgroundColor: selected ? colors.accent : colors.separator }} />
+        <View style={{ width: 44, height: 44, borderRadius: 14, backgroundColor: selected ? colors.accent : colors.surfaceElevated, alignItems: 'center', justifyContent: 'center' }}>
+          <AppText variant="title3" tone={selected ? 'onAccent' : 'primary'}>{icon}</AppText>
+        </View>
         <View style={{ flex: 1 }}>
           <AppText variant="title3">{label}</AppText>
           {hint ? <AppText variant="footnote" tone="secondary">{hint}</AppText> : null}

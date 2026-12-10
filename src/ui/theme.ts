@@ -46,8 +46,9 @@ export const lightColors: Palette = {
   onAccent: '#FFFFFF',
 };
 
-/** 8-point spacing. */
+/** 4-point spacing. Cards use md, sections use lg. */
 export const space = {
+  xxs: 4,
   xs: 8,
   sm: 8,
   md: 16,

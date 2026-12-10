@@ -15,6 +15,7 @@ import {
 } from '@/features/train/catalog';
 import { useApp } from '@/features/state';
 import { foldSearch } from '@/features/search/normalize';
+import { muscleTint } from '@/ui/brand';
 import { Glass } from '@/ui/glass';
 import { HeroBanner } from '@/ui/hero';
 import { MuscleMap } from '@/ui/muscle-map';
@@ -80,11 +81,13 @@ export default function LibraryScreen() {
     const customRows = customShown.map((item) => ({
       id: `c:${item.id}`,
       name: item.name,
+      muscle: item.muscle,
       detail: MUSCLE_LABEL[language][item.muscle as Muscle] ?? item.muscle,
     }));
     const catalogRows = results.map((item) => ({
       id: item.id,
       name: exerciseTitle(item.id, [], language),
+      muscle: item.muscle,
       detail: `${MUSCLE_LABEL[language][item.muscle]} · ${EQUIPMENT_LABEL[language][item.equipment]}`,
     }));
     return [...customRows, ...catalogRows];
@@ -93,6 +96,18 @@ export default function LibraryScreen() {
   return (
     <>
       <Stack.Title large>{t('library')}</Stack.Title>
+      <View style={{ flex: 1 }}>
+      <View style={{ paddingHorizontal: space.md, paddingBottom: space.sm }}>
+        <TextInput
+          value={query}
+          onChangeText={setQuery}
+          placeholder={t('searchExercises')}
+          placeholderTextColor={colors.textTertiary}
+          autoCapitalize="none"
+          accessibilityLabel={t('searchExercises')}
+          style={[field, { backgroundColor: colors.surface, borderRadius: 16, paddingHorizontal: 16 }]}
+        />
+      </View>
       <FlatList
         data={rows}
         keyExtractor={(item) => item.id}
@@ -100,19 +115,11 @@ export default function LibraryScreen() {
         keyboardShouldPersistTaps="handled"
         contentContainerStyle={{ paddingHorizontal: space.md, paddingBottom: space.xxl }}
         ItemSeparatorComponent={Separator}
-        renderItem={({ item }) => <ExerciseLine name={item.name} detail={item.detail} onPress={() => void choose(item.id)} />}
+        renderItem={({ item }) => <ExerciseLine name={item.name} detail={item.detail} muscle={item.muscle} onPress={() => void choose(item.id)} />}
         ListHeaderComponent={
       <View style={{ gap: space.md, marginBottom: space.md }}>
         <HeroBanner kicker={t('train')} title={t('library')} detail={t('searchExercises')} />
         <MuscleMap />
-        <TextInput
-          value={query}
-          onChangeText={setQuery}
-          placeholder={t('searchExercises')}
-          placeholderTextColor={colors.textTertiary}
-          autoCapitalize="none"
-          style={field}
-        />
         <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: 8 }}>
           <Chip label={language === 'de' ? 'Alle' : 'All'} selected={muscle == null} onPress={() => setMuscle(null)} />
           {MUSCLES.map((item) => (
@@ -171,18 +178,25 @@ export default function LibraryScreen() {
         </View>
         }
       />
+      </View>
     </>
   );
 }
 
-const ExerciseLine = memo(function ExerciseLine({ name, detail, onPress }: { name: string; detail: string; onPress: () => void }) {
+const ExerciseLine = memo(function ExerciseLine({ name, detail, muscle, onPress }: { name: string; detail: string; muscle: string; onPress: () => void }) {
+  const tint = muscleTint(muscle);
   return (
-    <PressableScale feedback="row" haptic="selection" onPress={onPress}>
-      <Glass style={{ gap: 2 }}>
-        <AppText variant="headline">{name}</AppText>
-        <AppText variant="caption1" tone="secondary">
-          {detail}
-        </AppText>
+    <PressableScale feedback="row" haptic="selection" accessibilityLabel={name} onPress={onPress}>
+      <Glass>
+        <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12 }}>
+          <View style={{ width: 44, height: 44, borderRadius: 12, backgroundColor: tint, alignItems: 'center', justifyContent: 'center' }}>
+            <AppText variant="headline" tone="onAccent">{name.slice(0, 1)}</AppText>
+          </View>
+          <View style={{ flex: 1, gap: 2 }}>
+            <AppText variant="headline">{name}</AppText>
+            <AppText variant="caption1" tone="secondary">{detail}</AppText>
+          </View>
+        </View>
       </Glass>
     </PressableScale>
   );

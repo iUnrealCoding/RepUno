@@ -7,6 +7,7 @@ import { useAuth } from '@/features/auth/session';
 import { useApp } from '@/features/state';
 import { supabase } from '@/features/supabase/client';
 import { Button } from '@/ui/button';
+import { SectionHeader } from '@/ui/brand';
 import { Glass } from '@/ui/glass';
 import { HeroBanner } from '@/ui/hero';
 import { AppText } from '@/ui/text';
@@ -55,6 +56,17 @@ export default function AdminScreen() {
       <Stack.Title large>{t('admin')}</Stack.Title>
       <ScrollView contentInsetAdjustmentBehavior="automatic" keyboardShouldPersistTaps="handled" contentContainerStyle={{ paddingHorizontal: space.md, paddingBottom: space.xxl, gap: space.md }}>
         <HeroBanner kicker={t('admin')} title={t('aiSettings')} detail={t('aiSettingsNote')} />
+        <SectionHeader title={t('aiSettings')} />
+        <Glass>
+          <View style={{ flexDirection: 'row', justifyContent: 'space-between', minHeight: 44, alignItems: 'center' }}>
+            <AppText variant="body">{t('provider')}</AppText>
+            <AppText variant="body" tone="secondary">{settings.provider}</AppText>
+          </View>
+          <View style={{ flexDirection: 'row', justifyContent: 'space-between', minHeight: 44, alignItems: 'center' }}>
+            <AppText variant="body">{t('model')}</AppText>
+            <AppText variant="footnote" tone="secondary">{settings.model}</AppText>
+          </View>
+        </Glass>
         <Glass style={{ gap: space.sm }}>
           <AppText variant="headline">{t('aiSettings')}</AppText>
           <AppText variant="footnote" tone="secondary">{t('aiSettingsNote')}</AppText>
@@ -63,9 +75,14 @@ export default function AdminScreen() {
           <IconField icon="⎘" value={settings.compat_base_url ?? ''} onChangeText={(compat_base_url) => setSettings({ ...settings, compat_base_url })} placeholder={t('compatUrl')} autoCapitalize="none" />
           <Button label={t('save')} onPress={() => void save()} />
         </Glass>
+        <SectionHeader title={t('openReports')} />
         <Glass>
-          <AppText variant="body">{t('openReports')} {reports}</AppText>
+          <View style={{ flexDirection: 'row', justifyContent: 'space-between', minHeight: 44, alignItems: 'center' }}>
+            <AppText variant="body">{t('openReports')}</AppText>
+            <AppText variant="title3">{reports}</AppText>
+          </View>
         </Glass>
+        <SectionHeader title={t('exerciseMedia')} />
         <Glass style={{ gap: space.sm }}>
           <AppText variant="headline">{t('exerciseMedia')}</AppText>
           <AppText variant="footnote" tone="secondary">{t('exerciseMediaNote')}</AppText>

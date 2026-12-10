@@ -2,6 +2,7 @@ import { BlurView } from 'expo-blur';
 import { router } from 'expo-router';
 import { useEffect, useState } from 'react';
 import { View } from 'react-native';
+import Animated, { useAnimatedStyle, useSharedValue, withSpring } from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { activeWorkout, setsForWorkout, workoutExercises } from '@/db/train';
@@ -64,6 +65,15 @@ export function FloatingTabBar({ state, navigation, navigateToTab }: TabBarProps
   }, [language, revision]);
 
   const elapsed = live && now > 0 ? Math.max(0, Math.floor((now - live.startedAt) / 1000)) : 0;
+  const index = useSharedValue(state.index);
+  const barWidth = useSharedValue(0);
+  useEffect(() => {
+    index.set(withSpring(state.index, { damping: 16, stiffness: 180 }));
+  }, [index, state.index]);
+  const tabCount = state.routes.length;
+  const indicator = useAnimatedStyle(() => ({
+    transform: [{ translateX: barWidth.get() > 0 ? (barWidth.get() / Math.max(tabCount, 1)) * index.get() : 0 }],
+  }));
 
   return (
     <View style={{ paddingHorizontal: 12, paddingBottom: Math.max(insets.bottom, 8), gap: 8, backgroundColor: colors.canvas }}>
@@ -80,7 +90,8 @@ export function FloatingTabBar({ state, navigation, navigateToTab }: TabBarProps
           </BlurView>
         </PressableScale>
       ) : null}
-      <BlurView intensity={48} tint={mode === 'light' ? 'systemChromeMaterialLight' : 'systemChromeMaterialDark'} style={{ borderRadius: 28, overflow: 'hidden', flexDirection: 'row', borderWidth: 1, borderColor: colors.separator }}>
+      <BlurView intensity={48} tint={mode === 'light' ? 'systemChromeMaterialLight' : 'systemChromeMaterialDark'} onLayout={(event) => { barWidth.set(event.nativeEvent.layout.width); }} style={{ borderRadius: 28, overflow: 'hidden', flexDirection: 'row', borderWidth: 1, borderColor: colors.separator }}>
+        <Animated.View pointerEvents="none" style={[{ position: 'absolute', top: 8, bottom: 8, width: `${100 / Math.max(state.routes.length, 1)}%`, borderRadius: 18, backgroundColor: 'rgba(255,55,95,0.16)' }, indicator]} />
         {state.routes.map((route, index) => {
           const selected = state.index === index;
           const name = NAMES.includes(route.name as (typeof NAMES)[number]) ? route.name : 'home';

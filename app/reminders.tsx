@@ -5,6 +5,7 @@ import { ActivityIndicator, ScrollView, View } from 'react-native';
 import { listReminders, saveReminder, type Reminder } from '@/features/profile/reminders';
 import { useApp } from '@/features/state';
 import { Button } from '@/ui/button';
+import { InfoDisclosure } from '@/ui/brand';
 import { Glass } from '@/ui/glass';
 import { HeroBanner } from '@/ui/hero';
 import { PressableScale } from '@/ui/pressable';
@@ -46,7 +47,7 @@ export default function RemindersScreen() {
     <>
       <Stack.Title large>{t('reminders')}</Stack.Title>
       <ScrollView contentInsetAdjustmentBehavior="automatic" contentContainerStyle={{ paddingHorizontal: space.md, paddingBottom: space.xxl, gap: space.md }}>
-        <HeroBanner kicker={t('profile')} title={t('reminders')} detail={t('remindNote')} />
+        <HeroBanner kicker={t('profile')} title={t('reminders')} detail={t('remindShort')} />
         {loading ? <ActivityIndicator color={colors.textSecondary} /> : null}
         {error ? (
           <Glass>
@@ -83,9 +84,7 @@ export default function RemindersScreen() {
             </View>
           </Glass>
         ))}
-        <AppText variant="caption1" tone="tertiary">
-          {t('remindNote')}
-        </AppText>
+        <InfoDisclosure label={t('about')} body={t('remindNote')} />
       </ScrollView>
     </>
   );
