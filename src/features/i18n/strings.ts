@@ -287,6 +287,17 @@ const en = {
   training: 'Training',
   nutritionCat: 'Nutrition',
   recoveryCat: 'Recovery',
+  reminders: 'Reminders',
+  remindWorkout: 'Workout',
+  remindMeals: 'Meals',
+  remindWeigh: 'Weigh-in',
+  remindNote: 'Local notifications only. UnoRep does not use push.',
+  on: 'On',
+  off: 'Off',
+  privacy: 'Privacy',
+  privacyBody: 'UnoRep keeps the log on this iPhone. There is no account. Food databases can download when you are online. Training, body, and recovery data stay in the local database until you export them.',
+  privacyPhotos: 'Progress photos are files on this iPhone. They are not uploaded.',
+  privacyBackup: 'Export writes one JSON file you can save to Files. Import replaces the log only after you confirm.',
 } as const;
 
 export type CopyKey = keyof typeof en;
@@ -578,6 +589,17 @@ const de: Record<CopyKey, string> = {
   training: 'Training',
   nutritionCat: 'Ernährung',
   recoveryCat: 'Erholung',
+  reminders: 'Erinnerungen',
+  remindWorkout: 'Training',
+  remindMeals: 'Mahlzeiten',
+  remindWeigh: 'Wiegen',
+  remindNote: 'Nur lokale Mitteilungen. UnoRep nutzt kein Push.',
+  on: 'An',
+  off: 'Aus',
+  privacy: 'Privatsphäre',
+  privacyBody: 'UnoRep speichert das Tagebuch auf diesem iPhone. Es gibt kein Konto. Lebensmitteldaten können laden, wenn du online bist. Training, Körper und Erholung bleiben in der lokalen Datenbank, bis du sie exportierst.',
+  privacyPhotos: 'Fortschrittsfotos sind Dateien auf diesem iPhone. Sie werden nicht hochgeladen.',
+  privacyBackup: 'Der Export schreibt eine JSON-Datei, die du in Dateien sichern kannst. Der Import ersetzt das Tagebuch erst nach deiner Bestätigung.',
 };
 
 export function translate(lang: Lang, key: CopyKey): string {

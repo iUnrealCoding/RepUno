@@ -20,6 +20,7 @@ export const TABLES = [
   'progress_photos',
   'checkins',
   'achievements',
+  'reminders',
 ] as const;
 
 export type BackupFile = {
