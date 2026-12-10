@@ -7,6 +7,7 @@ import { useAuth } from '@/features/auth/session';
 import { useApp } from '@/features/state';
 import { supabase } from '@/features/supabase/client';
 import { Button } from '@/ui/button';
+import { HeroBanner } from '@/ui/hero';
 import { AppText } from '@/ui/text';
 import { colors, space } from '@/ui/theme';
 
@@ -50,6 +51,7 @@ export default function AccountScreen() {
     <>
       <Stack.Title large>{t('account')}</Stack.Title>
       <ScrollView contentInsetAdjustmentBehavior="automatic" keyboardShouldPersistTaps="handled" contentContainerStyle={{ paddingHorizontal: space.md, paddingBottom: space.xxl, gap: space.md }}>
+        <HeroBanner kicker={t('profile')} title={t('account')} detail={auth.email ?? t('guest')} />
         <AppText variant="body" tone="secondary">
           {auth.session ? auth.email ?? t('account') : t('guest')}
         </AppText>

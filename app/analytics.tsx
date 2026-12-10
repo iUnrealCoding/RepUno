@@ -12,6 +12,7 @@ import { catalogById, exerciseTitle, MUSCLE_LABEL } from '@/features/train/catal
 import { formatNumber } from '@/features/units/convert';
 import { Button } from '@/ui/button';
 import { Glass } from '@/ui/glass';
+import { HeroBanner } from '@/ui/hero';
 import { LineChart } from '@/ui/line-chart';
 import { AppText } from '@/ui/text';
 import { colors, space } from '@/ui/theme';
@@ -56,6 +57,7 @@ export default function AnalyticsScreen() {
     <>
       <Stack.Title large>{t('analytics')}</Stack.Title>
       <ScrollView contentInsetAdjustmentBehavior="automatic" contentContainerStyle={{ paddingHorizontal: space.md, paddingBottom: space.xxl, gap: space.lg }}>
+        <HeroBanner kicker={t('progress')} title={t('analytics')} detail={t('dashWeek')} />
         {loading ? <ActivityIndicator color={colors.textSecondary} /> : null}
         {error ? (
           <Glass>

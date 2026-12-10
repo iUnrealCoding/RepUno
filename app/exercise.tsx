@@ -12,6 +12,7 @@ import { e1rm } from '@/features/train/e1rm';
 import { useApp } from '@/features/state';
 import { formatNumber } from '@/features/units/convert';
 import { Glass } from '@/ui/glass';
+import { HeroBanner } from '@/ui/hero';
 import { AppText } from '@/ui/text';
 import { space } from '@/ui/theme';
 
@@ -54,6 +55,7 @@ export default function ExerciseScreen() {
         contentInsetAdjustmentBehavior="automatic"
         contentContainerStyle={{ paddingHorizontal: space.md, paddingBottom: space.xxl, gap: space.lg }}
       >
+        <HeroBanner kicker={t('train')} title={exerciseTitle(exerciseKey, custom, language)} detail={t('bestE1rm')} />
         <Glass>
           <ExerciseDemo url={demo} />
         </Glass>

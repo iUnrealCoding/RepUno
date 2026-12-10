@@ -16,6 +16,8 @@ import {
 import { useApp } from '@/features/state';
 import { foldSearch } from '@/features/search/normalize';
 import { Glass } from '@/ui/glass';
+import { HeroBanner } from '@/ui/hero';
+import { MuscleMap } from '@/ui/muscle-map';
 import { PressableScale } from '@/ui/pressable';
 import { AppText } from '@/ui/text';
 import { colors, space } from '@/ui/theme';
@@ -101,6 +103,8 @@ export default function LibraryScreen() {
         renderItem={({ item }) => <ExerciseLine name={item.name} detail={item.detail} onPress={() => void choose(item.id)} />}
         ListHeaderComponent={
       <View style={{ gap: space.md, marginBottom: space.md }}>
+        <HeroBanner kicker={t('train')} title={t('library')} detail={t('searchExercises')} />
+        <MuscleMap />
         <TextInput
           value={query}
           onChangeText={setQuery}

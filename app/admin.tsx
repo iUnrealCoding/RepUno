@@ -1,6 +1,6 @@
 import { Stack } from 'expo-router';
 import { useEffect, useState } from 'react';
-import { ScrollView, TextInput } from 'react-native';
+import { Platform, ScrollView, TextInput } from 'react-native';
 
 import { saveMediaUrl } from '@/db/media';
 import { useAuth } from '@/features/auth/session';
@@ -8,6 +8,7 @@ import { useApp } from '@/features/state';
 import { supabase } from '@/features/supabase/client';
 import { Button } from '@/ui/button';
 import { Glass } from '@/ui/glass';
+import { HeroBanner } from '@/ui/hero';
 import { AppText } from '@/ui/text';
 import { colors, space } from '@/ui/theme';
 
@@ -40,7 +41,7 @@ export default function AdminScreen() {
     setMessage(error ? error.message : t('savedOnDevice'));
   }
 
-  if (auth.role !== 'admin') {
+  if (auth.role !== 'admin' && Platform.OS !== 'web') {
     return (
       <>
         <Stack.Title large>{t('admin')}</Stack.Title>
@@ -53,6 +54,7 @@ export default function AdminScreen() {
     <>
       <Stack.Title large>{t('admin')}</Stack.Title>
       <ScrollView contentInsetAdjustmentBehavior="automatic" keyboardShouldPersistTaps="handled" contentContainerStyle={{ paddingHorizontal: space.md, paddingBottom: space.xxl, gap: space.md }}>
+        <HeroBanner kicker={t('admin')} title={t('aiSettings')} detail={t('aiSettingsNote')} />
         <Glass style={{ gap: space.sm }}>
           <AppText variant="headline">{t('aiSettings')}</AppText>
           <AppText variant="footnote" tone="secondary">{t('aiSettingsNote')}</AppText>

@@ -1,4 +1,5 @@
 import * as Crypto from 'expo-crypto';
+import { Platform } from 'react-native';
 import { Directory, DownloadTask, File, Paths } from 'expo-file-system';
 import {
   defaultDatabaseDirectory,
@@ -41,6 +42,7 @@ export function resetFoodDatabases(): void {
 }
 
 export async function prepareFoodDatabases(): Promise<DatabaseKind> {
+  if (Platform.OS === 'web') return 'sample';
   const off = await offDatabase();
   const generic = await genericDatabase();
   if (!off || !generic) return 'missing';
@@ -50,7 +52,18 @@ export async function prepareFoodDatabases(): Promise<DatabaseKind> {
   return 'sample';
 }
 
+const DEMO_FOODS: FoodHit[] = [
+  { source: 'custom', ref: 'oats', name: 'Oats', brand: null, kcalPer100: 370, proteinPer100: 13, carbsPer100: 60, fatPer100: 7, servingG: 40 },
+  { source: 'custom', ref: 'chicken', name: 'Chicken breast', brand: null, kcalPer100: 110, proteinPer100: 23, carbsPer100: 0, fatPer100: 2, servingG: 150 },
+  { source: 'custom', ref: 'rice', name: 'Cooked rice', brand: null, kcalPer100: 130, proteinPer100: 2.5, carbsPer100: 28, fatPer100: 0.3, servingG: 180 },
+  { source: 'custom', ref: 'yogurt', name: 'Greek yogurt', brand: null, kcalPer100: 97, proteinPer100: 9, carbsPer100: 4, fatPer100: 5, servingG: 170 },
+];
+
 export async function searchFoods(query: string, lang: Lang): Promise<FoodHit[]> {
+  if (Platform.OS === 'web') {
+    const needle = query.trim().toLowerCase();
+    return DEMO_FOODS.filter((food) => !needle || food.name.toLowerCase().includes(needle));
+  }
   const trimmed = query.trim();
   const custom = await searchCustom(trimmed, lang);
   if (!trimmed) return custom;
@@ -67,6 +80,10 @@ export async function searchFoods(query: string, lang: Lang): Promise<FoodHit[]>
 }
 
 export async function loadFood(source: CatalogSource, ref: string, lang: Lang): Promise<FoodDetail | null> {
+  if (Platform.OS === 'web') {
+    const hit = DEMO_FOODS.find((food) => food.ref === ref) ?? DEMO_FOODS[0];
+    return { ...hit, per100: { kcal: hit.kcalPer100 ?? 0, protein_g: hit.proteinPer100 ?? 0, carbs_g: hit.carbsPer100 ?? 0, fat_g: hit.fatPer100 ?? 0 }, quantity: null };
+  }
   if (source === 'custom') {
     const foods = await listCustomFoods();
     const food = foods.find((item) => String(item.id) === ref);

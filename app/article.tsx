@@ -5,6 +5,7 @@ import { ScrollView } from 'react-native';
 import { BUNDLED_ARTICLES } from '@/features/academy/articles';
 import { readRemoteConfig } from '@/features/remote/sync';
 import { useApp } from '@/features/state';
+import { HeroBanner } from '@/ui/hero';
 import { AppText } from '@/ui/text';
 import { space } from '@/ui/theme';
 
@@ -20,6 +21,7 @@ export default function ArticleScreen() {
     <>
       <Stack.Title large>{article ? (language === 'de' ? article.titleDe : article.titleEn) : t('academy')}</Stack.Title>
       <ScrollView contentInsetAdjustmentBehavior="automatic" contentContainerStyle={{ paddingHorizontal: space.lg, paddingBottom: space.xxl, gap: space.md }}>
+        <HeroBanner kicker={t('academy')} title={article ? (language === 'de' ? article.titleDe : article.titleEn) : t('academy')} />
         {article ? (
           <AppText variant="body">{language === 'de' ? article.bodyDe : article.bodyEn}</AppText>
         ) : (

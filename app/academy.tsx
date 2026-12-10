@@ -6,6 +6,7 @@ import { BUNDLED_ARTICLES, type ArticleCategory } from '@/features/academy/artic
 import { readRemoteConfig } from '@/features/remote/sync';
 import { useApp } from '@/features/state';
 import { Glass } from '@/ui/glass';
+import { HeroBanner } from '@/ui/hero';
 import { PressableScale } from '@/ui/pressable';
 import { AppText } from '@/ui/text';
 import { colors, space } from '@/ui/theme';
@@ -26,6 +27,7 @@ export default function AcademyScreen() {
     <>
       <Stack.Title large>{t('academy')}</Stack.Title>
       <ScrollView contentInsetAdjustmentBehavior="automatic" contentContainerStyle={{ paddingHorizontal: space.md, paddingBottom: space.xxl, gap: space.md }}>
+        <HeroBanner kicker={t('academy')} title={t('academy')} detail={t('insightProtein')} />
         <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: 8 }}>
           {filters.map((filter) => (
             <PressableScale key={filter.id} haptic="selection" onPress={() => setCategory(filter.id)}>

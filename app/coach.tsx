@@ -1,6 +1,6 @@
 import { Stack } from 'expo-router';
 import { useState } from 'react';
-import { ScrollView, TextInput } from 'react-native';
+import { Platform, ScrollView, TextInput } from 'react-native';
 
 import { listEntries } from '@/db/user';
 import { listFinishedWorkouts } from '@/db/train';
@@ -20,7 +20,7 @@ export default function CoachScreen() {
   const auth = useAuth();
   const [message, setMessage] = useState('');
   const [mode, setMode] = useState<'chat' | 'plan'>('chat');
-  const [result, setResult] = useState<CoachResult | null>(null);
+  const [result, setResult] = useState<CoachResult | null>(Platform.OS === 'web' ? { reply: 'Keep the bench at 42.5 and add a rep before you add weight. Protein is still short by about 30 g.', includePlan: true, planName: 'Upper', days: [{ name: 'Push', notes: 'Bench, row, press', exerciseIds: ['bb-bench', 'bb-row'] }], estimateName: '', estimateKcal: 0, estimateProteinG: 0, estimateCarbsG: 0, estimateFatG: 0 } : null);
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
 

@@ -3,6 +3,7 @@ import { BlurMask, Canvas, Circle, Skia } from '@shopify/react-native-skia';
 import type { ReactNode } from 'react';
 import { StyleSheet, View } from 'react-native';
 
+import { AppText } from './text';
 import { radius } from './theme';
 
 function orbs(): boolean {
@@ -31,7 +32,17 @@ export function MeshBackdrop({ children }: { children: ReactNode }) {
           </Circle>
         </Canvas>
       ) : null}
-      <View style={{ padding: 20, gap: 16 }}>{children}</View>
+      <View style={{ padding: 20, gap: 12 }}>{children}</View>
     </View>
+  );
+}
+
+export function HeroBanner({ kicker, title, detail }: { kicker: string; title: string; detail?: string }) {
+  return (
+    <MeshBackdrop>
+      <AppText variant="kicker" style={{ color: 'rgba(255,255,255,0.72)' }}>{kicker}</AppText>
+      <AppText variant="title1" style={{ color: '#FFFFFF' }}>{title}</AppText>
+      {detail ? <AppText variant="footnote" style={{ color: 'rgba(255,255,255,0.78)' }}>{detail}</AppText> : null}
+    </MeshBackdrop>
   );
 }

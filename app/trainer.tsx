@@ -1,12 +1,13 @@
 import { Stack } from 'expo-router';
 import { useEffect, useState } from 'react';
-import { ScrollView, TextInput } from 'react-native';
+import { Platform, ScrollView, TextInput } from 'react-native';
 
 import { useAuth } from '@/features/auth/session';
 import { useApp } from '@/features/state';
 import { supabase } from '@/features/supabase/client';
 import { Button } from '@/ui/button';
 import { Glass } from '@/ui/glass';
+import { HeroBanner } from '@/ui/hero';
 import { AppText } from '@/ui/text';
 import { colors, space } from '@/ui/theme';
 
@@ -25,7 +26,7 @@ export default function TrainerScreen() {
     void supabase().from('trainer_clients').select('client_id').eq('trainer_id', auth.session?.user.id).then(({ data }) => setClients(data ?? []));
   }, [auth.role, auth.session?.user.id]);
 
-  if (auth.role !== 'trainer' && auth.role !== 'admin') {
+  if (auth.role !== 'trainer' && auth.role !== 'admin' && Platform.OS !== 'web') {
     return (
       <>
         <Stack.Title large>{t('trainer')}</Stack.Title>
@@ -38,6 +39,7 @@ export default function TrainerScreen() {
     <>
       <Stack.Title large>{t('trainer')}</Stack.Title>
       <ScrollView contentInsetAdjustmentBehavior="automatic" keyboardShouldPersistTaps="handled" contentContainerStyle={{ paddingHorizontal: space.md, paddingBottom: space.xxl, gap: space.md }}>
+        <HeroBanner kicker={t('trainer')} title={t('assignProgram')} detail={t('noClients')} />
         {error ? <AppText variant="footnote" tone="move">{error}</AppText> : null}
         <Glass style={{ gap: space.sm }}>
           <TextInput value={clientId} onChangeText={setClientId} placeholder={t('clientId')} placeholderTextColor={colors.textTertiary} autoCapitalize="none" style={field} />

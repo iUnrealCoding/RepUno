@@ -17,7 +17,7 @@ export default function GalleryScreen() {
       <Stack.Title>UnoRep</Stack.Title>
       <ScrollView contentContainerStyle={{ padding: space.lg, gap: space.xl, backgroundColor: colors.canvas }}>
         <View accessibilityLabel="Home frame" style={{ gap: space.md }}>
-          <NavHeader title="Today" subtitle="UnoRep" />
+          <NavHeader title="Today" />
           <MeshBackdrop>
           <View style={{ alignItems: 'center' }}>
             <ActivityRings

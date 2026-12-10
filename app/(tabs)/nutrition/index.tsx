@@ -96,9 +96,9 @@ export default function TodayScreen() {
       <Stack.Title large>{title}</Stack.Title>
       <ScrollView
         contentInsetAdjustmentBehavior="automatic"
-        contentContainerStyle={{ paddingHorizontal: space.md, paddingBottom: space.xxl, gap: space.lg }}
+        contentContainerStyle={{ paddingHorizontal: space.md, paddingBottom: 160, gap: space.md }}
       >
-        {foodKind === 'sample' ? (
+        {foodKind === 'sample' && process.env.EXPO_OS !== 'web' ? (
           <PressableScale feedback="row" haptic="selection" onPress={() => router.push('/database')}>
             <Glass>
               <AppText variant="subheadline">{t('starterBanner')}</AppText>

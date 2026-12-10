@@ -10,6 +10,7 @@ import { useApp } from '@/features/state';
 import { parseDecimal } from '@/features/units/convert';
 import { Button } from '@/ui/button';
 import { Glass } from '@/ui/glass';
+import { HeroBanner } from '@/ui/hero';
 import { PressableScale } from '@/ui/pressable';
 import { AppText } from '@/ui/text';
 import { colors, space } from '@/ui/theme';
@@ -69,6 +70,7 @@ export default function RecoverScreen() {
         keyboardShouldPersistTaps="handled"
         contentContainerStyle={{ paddingHorizontal: space.md, paddingBottom: space.xxl, gap: space.lg }}
       >
+        <HeroBanner kicker={t('recover')} title={t('dashReadiness')} detail={t('insightReady')} />
         {loading ? <ActivityIndicator color={colors.textSecondary} /> : null}
         {error ? (
           <Glass>

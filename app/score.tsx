@@ -18,6 +18,7 @@ import { useApp } from '@/features/state';
 import { catalogById } from '@/features/train/catalog';
 import { volumeKg } from '@/features/train/e1rm';
 import { Button } from '@/ui/button';
+import { HeroBanner } from '@/ui/hero';
 import { Glass } from '@/ui/glass';
 import { PressableScale } from '@/ui/pressable';
 import { AppText } from '@/ui/text';
@@ -65,6 +66,7 @@ export default function ScoreScreen() {
     <>
       <Stack.Title large>{t('scoreTitle')}</Stack.Title>
       <ScrollView contentInsetAdjustmentBehavior="automatic" contentContainerStyle={{ paddingHorizontal: space.md, paddingBottom: space.xxl, gap: space.lg }}>
+        <HeroBanner kicker="UnoRep" title={t('scoreTitle')} detail={t('insightReady')} />
         {loading ? <ActivityIndicator color={colors.textSecondary} /> : null}
         {error ? (
           <Glass>

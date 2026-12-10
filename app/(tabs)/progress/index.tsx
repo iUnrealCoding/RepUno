@@ -36,6 +36,7 @@ export default function ProgressScreen() {
         setWeights(weightRows);
         setMeasures(measureRows);
         setPhotos(photoRows);
+        if (photoRows.some((photo) => photo.path.startsWith('demo'))) setSelected(photoRows.slice(-2).map((photo) => photo.id));
         setLoading(false);
       })
       .catch(() => {
@@ -188,7 +189,7 @@ export default function ProgressScreen() {
           <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>
             {photos.map((photo) => (
               <PressableScale key={photo.id} haptic="selection" onPress={() => togglePhoto(photo.id)}>
-                <Image
+                {photo.path.startsWith('demo') ? <View style={{ width: 96, height: 128, borderRadius: 12, backgroundColor: photo.path.endsWith('a') ? '#3A1020' : '#0E2A28' }} /> : <Image
                   source={{ uri: photo.path }}
                   cachePolicy="memory-disk"
                   style={{
@@ -198,14 +199,16 @@ export default function ProgressScreen() {
                     borderWidth: selected.includes(photo.id) ? 2 : 0,
                     borderColor: colors.accent,
                   }}
-                />
+                />}
               </PressableScale>
             ))}
           </View>
           {compared.length === 2 ? (
             <View style={{ flexDirection: 'row', gap: 8 }}>
               {compared.map((photo) => (
-                <Image key={photo.id} source={{ uri: photo.path }} cachePolicy="memory-disk" style={{ flex: 1, height: 220, borderRadius: 16 }} contentFit="cover" />
+                photo.path.startsWith('demo')
+                  ? <View key={photo.id} style={{ flex: 1, height: 220, borderRadius: 16, backgroundColor: photo.path.endsWith('a') ? '#3A1020' : '#0E2A28' }} />
+                  : <Image key={photo.id} source={{ uri: photo.path }} cachePolicy="memory-disk" style={{ flex: 1, height: 220, borderRadius: 16 }} contentFit="cover" />
               ))}
             </View>
           ) : (

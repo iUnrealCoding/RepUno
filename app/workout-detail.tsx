@@ -8,6 +8,7 @@ import { volumeKg } from '@/features/train/e1rm';
 import { useApp } from '@/features/state';
 import { formatNumber } from '@/features/units/convert';
 import { Glass } from '@/ui/glass';
+import { HeroBanner } from '@/ui/hero';
 import { AppText } from '@/ui/text';
 import { space } from '@/ui/theme';
 
@@ -43,6 +44,7 @@ export default function WorkoutDetailScreen() {
         contentInsetAdjustmentBehavior="automatic"
         contentContainerStyle={{ paddingHorizontal: space.md, paddingBottom: space.xxl, gap: space.lg }}
       >
+        <HeroBanner kicker={t('train')} title={t('history')} detail={t('benchRow')} />
         <Glass>
           <AppText variant="title2">{formatNumber(volume, 0, language)}</AppText>
           <AppText variant="footnote" tone="secondary">

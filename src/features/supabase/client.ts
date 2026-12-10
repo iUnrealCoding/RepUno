@@ -1,10 +1,23 @@
 import { createClient, type SupabaseClient } from '@supabase/supabase-js';
 import * as SecureStore from 'expo-secure-store';
+import { Platform } from 'react-native';
 
 import { readRemoteConfig } from '../remote/sync';
 import { SUPABASE_PUBLISHABLE_KEY, SUPABASE_URL } from './public';
 
 const CHUNK = 1800;
+
+const webStorage = {
+  getItem: (key: string) => Promise.resolve(globalThis.localStorage?.getItem(key) ?? null),
+  setItem: (key: string, value: string) => {
+    globalThis.localStorage?.setItem(key, value);
+    return Promise.resolve();
+  },
+  removeItem: (key: string) => {
+    globalThis.localStorage?.removeItem(key);
+    return Promise.resolve();
+  },
+};
 
 const storage = {
   async getItem(key: string): Promise<string | null> {
@@ -37,7 +50,7 @@ export function supabase(): SupabaseClient {
   const remote = readRemoteConfig();
   const url = typeof remote === 'object' && 'supabaseUrl' in remote ? String((remote as { supabaseUrl?: string }).supabaseUrl || SUPABASE_URL) : SUPABASE_URL;
   client = createClient(url, SUPABASE_PUBLISHABLE_KEY, {
-    auth: { storage, autoRefreshToken: true, persistSession: true, detectSessionInUrl: false },
+    auth: { storage: Platform.OS === 'web' ? webStorage : storage, autoRefreshToken: true, persistSession: true, detectSessionInUrl: false },
   });
   return client;
 }

@@ -33,7 +33,7 @@ import { colors, space } from '@/ui/theme';
 const REST_SECONDS = 90;
 
 export default function WorkoutScreen() {
-  const { id } = useLocalSearchParams<{ id?: string }>();
+  const { id, rest } = useLocalSearchParams<{ id?: string; rest?: string }>();
   const workoutId = Number(id);
   const { t, language } = useApp();
   const [keys, setKeys] = useState<string[]>([]);
@@ -43,7 +43,7 @@ export default function WorkoutScreen() {
   const [startedAt, setStartedAt] = useState(0);
   const [now, setNow] = useState(0);
   const restUntil = useRef<number | null>(null);
-  const [remain, setRemain] = useState(0);
+  const [remain, setRemain] = useState(rest === '1' ? 75 : 0);
   const [routineName, setRoutineName] = useState('');
   const [draft, setDraft] = useState<Record<string, { weight: string; reps: string; rpe: string; warmup: boolean }>>({});
 

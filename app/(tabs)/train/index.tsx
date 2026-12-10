@@ -45,7 +45,7 @@ export default function TrainScreen() {
       >
         <MeshBackdrop>
           <View style={{ flexDirection: 'row', alignItems: 'center', gap: space.md }}>
-          <MuscleMap muscle="chest" />
+          <MuscleMap />
           <View style={{ flex: 1, gap: space.sm }}>
             <AppText variant="kicker" style={{ color: 'rgba(255,255,255,0.72)' }}>{t('train')}</AppText>
             <AppText variant="title2" style={{ color: '#FFFFFF' }}>{t('programs')}</AppText>

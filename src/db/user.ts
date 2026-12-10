@@ -1,4 +1,8 @@
 import { openDatabaseAsync, type SQLiteDatabase } from 'expo-sqlite';
+import { Platform } from 'react-native';
+
+import { seedDemo } from './demo-seed';
+import { MemoryDatabase } from './memory';
 
 import { USER_DATABASE } from './names';
 import { USER_SCHEMA_VERSION, migrationSql, versionsToApply } from './user-migrate';
@@ -14,7 +18,7 @@ export function userDatabase(): Promise<SQLiteDatabase> {
 }
 
 async function openUser(): Promise<SQLiteDatabase> {
-  const db = await openDatabaseAsync(USER_DATABASE);
+  const db = Platform.OS === 'web' ? new MemoryDatabase() as unknown as SQLiteDatabase : await openDatabaseAsync(USER_DATABASE);
   const row = await db.getFirstAsync<{ user_version: number }>('PRAGMA user_version');
   const current = row?.user_version ?? 0;
   for (const version of versionsToApply(current, USER_SCHEMA_VERSION)) {
@@ -33,6 +37,7 @@ async function openUser(): Promise<SQLiteDatabase> {
         ('snacks', NULL, 3);
     `);
   }
+  if (db instanceof MemoryDatabase) await seedDemo(db);
   return db;
 }
 

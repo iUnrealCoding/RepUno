@@ -1,6 +1,6 @@
 import { Stack, useFocusEffect } from 'expo-router';
 import { useCallback, useState } from 'react';
-import { ScrollView, TextInput } from 'react-native';
+import { Platform, ScrollView, TextInput } from 'react-native';
 
 import { useAuth } from '@/features/auth/session';
 import { useApp } from '@/features/state';
@@ -16,7 +16,7 @@ type Post = { id: string; body: string; author_id: string };
 export default function CommunityScreen() {
   const { t } = useApp();
   const auth = useAuth();
-  const [posts, setPosts] = useState<Post[]>([]);
+  const [posts, setPosts] = useState<Post[]>(Platform.OS === 'web' ? [{ id: '1', body: 'Bench 42.5 for 8. Smooth.', author_id: 'ada' }, { id: '2', body: 'Easy run, 5k, legs still from squats.', author_id: 'kai' }] : []);
   const [body, setBody] = useState('');
   const [board, setBoard] = useState<{ username: string; workouts: number }[]>([]);
   const [error, setError] = useState<string | null>(null);
