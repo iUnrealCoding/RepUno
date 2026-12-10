@@ -2,7 +2,7 @@ import { Stack } from 'expo-router/stack';
 
 import { colors } from '@/ui/theme';
 
-export default function TodayLayout() {
+export default function ProgressLayout() {
   return (
     <Stack
       screenOptions={{

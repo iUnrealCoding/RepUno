@@ -2,6 +2,10 @@ export type Lang = 'en' | 'de';
 
 const en = {
   today: 'Today',
+  home: 'Home',
+  progress: 'Progress',
+  profile: 'Profile',
+  micros: 'Micronutrients',
   nutrition: 'Nutrition',
   settings: 'Settings',
   remaining: 'remaining',
@@ -239,6 +243,10 @@ export type CopyKey = keyof typeof en;
 
 const de: Record<CopyKey, string> = {
   today: 'Heute',
+  home: 'Start',
+  progress: 'Fortschritt',
+  profile: 'Profil',
+  micros: 'Mikronährstoffe',
   nutrition: 'Nährstoffe',
   settings: 'Einstellungen',
   remaining: 'übrig',

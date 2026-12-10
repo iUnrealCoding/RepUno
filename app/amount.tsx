@@ -120,7 +120,7 @@ export default function AmountScreen() {
       kcalPer100: active.kcalPer100,
     });
     refresh();
-    router.dismissTo('/(tabs)/today');
+    router.dismissTo('/(tabs)/nutrition');
   }
 
   async function toggleFav() {

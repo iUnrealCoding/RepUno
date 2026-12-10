@@ -14,7 +14,7 @@ export default function SettingsScreen() {
   const energy = profile.unitEnergy;
   return (
     <>
-      <Stack.Title large>{t('settings')}</Stack.Title>
+      <Stack.Title large>{t('profile')}</Stack.Title>
       <ScrollView
         contentInsetAdjustmentBehavior="automatic"
         contentContainerStyle={{ paddingHorizontal: space.md, paddingBottom: space.xxl, gap: space.lg }}

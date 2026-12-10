@@ -1,212 +1,299 @@
 import * as Haptics from 'expo-haptics';
-import { Stack } from 'expo-router';
-import { useEffect, useState } from 'react';
+import { Stack, router } from 'expo-router';
+import { useCallback, useEffect, useState } from 'react';
 import { ScrollView, View } from 'react-native';
+import { Gesture, GestureDetector } from 'react-native-gesture-handler';
+import Animated, { FadeIn, useAnimatedStyle, useSharedValue, withSpring } from 'react-native-reanimated';
+import { scheduleOnRN } from 'react-native-worklets';
 
-import { listEntries } from '@/db/user';
-import type { Entry } from '@/db/types';
-import { formatDay } from '@/features/dates';
-import { aggregateDay, type NutrientTotal } from '@/features/nutrition/aggregate';
-import { NUTRIENT_GROUPS, NUTRIENT_KEYS, nutrientsInGroup } from '@/features/nutrition/nutrients';
-import { epaDhaReference, referenceFor } from '@/features/nutrition/references';
+import { deleteEntry, isCelebrated, listEntries, listMeals, markCelebrated } from '@/db/user';
+import { mealTitle, type Entry, type Meal } from '@/db/types';
+import { formatDay, isToday } from '@/features/dates';
 import { useApp } from '@/features/state';
-import { formatNumber } from '@/features/units/convert';
+import { displayEnergy, formatEnergy, formatNumber } from '@/features/units/convert';
+import { CountUp } from '@/ui/count-up';
 import { DaySwitcher } from '@/ui/day-switcher';
 import { Glass } from '@/ui/glass';
-import { NutrientBar } from '@/ui/nutrient-bar';
+import { ActivityRings, GlowRing } from '@/ui/glow-ring';
+import { Icon } from '@/ui/icon';
+import { PressableScale } from '@/ui/pressable';
 import { AppText } from '@/ui/text';
 import { colors, rings, space } from '@/ui/theme';
 
-const GROUP_KEY = {
-  energy: 'groupEnergy',
-  carbohydrate: 'groupCarbohydrate',
-  fat: 'groupFat',
-  vitamin: 'groupVitamin',
-  mineral: 'groupMineral',
-  other: 'groupOther',
-} as const;
-
-export default function NutritionScreen() {
-  const { t, language, date, shiftDate, profile, revision } = useApp();
+export default function TodayScreen() {
+  const { t, language, date, shiftDate, profile, revision, refresh, foodKind } = useApp();
+  const [meals, setMeals] = useState<Meal[]>([]);
   const [entries, setEntries] = useState<Entry[]>([]);
+  const [celebrated, setCelebrated] = useState(false);
+  const tx = useSharedValue(0);
 
   useEffect(() => {
     let cancelled = false;
-    void listEntries(date).then((rows) => {
-      if (!cancelled) setEntries(rows);
+    void Promise.all([listMeals(), listEntries(date), isCelebrated(date)]).then(([mealRows, entryRows, flag]) => {
+      if (cancelled) return;
+      setMeals(mealRows);
+      setEntries(entryRows);
+      setCelebrated(flag);
     });
     return () => {
       cancelled = true;
     };
   }, [date, revision]);
 
-  function moveDay(days: -1 | 1) {
-    if (process.env.EXPO_OS === 'ios') void Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
-    shiftDate(days);
-  }
+  const kcalTarget = profile?.kcalTarget ?? 0;
+  const unit = profile?.unitEnergy ?? 'kcal';
+  const consumed = sum(entries, 'kcal');
+  const protein = sum(entries, 'protein_g');
+  const carbs = sum(entries, 'carbs_g');
+  const fat = sum(entries, 'fat_g');
+  const remaining = kcalTarget - consumed;
+  const over = remaining < 0;
+  const ratio = kcalTarget > 0 ? consumed / kcalTarget : 0;
 
-  const totals = aggregateDay(
-    entries.map((entry) => ({ values: entry.values, source: entry.source })),
-    NUTRIENT_KEYS,
+  useEffect(() => {
+    if (celebrated || kcalTarget <= 0 || entries.length === 0) return;
+    if (ratio < 0.98 || ratio > 1.05) return;
+    // The ring crossing the goal is derived from the log. The haptic has to fire once, with the caption.
+    // eslint-disable-next-line react-hooks/set-state-in-effect
+    setCelebrated(true);
+    void markCelebrated(date);
+    if (process.env.EXPO_OS === 'ios') void Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
+  }, [celebrated, date, entries.length, kcalTarget, ratio]);
+
+  const moveDay = useCallback(
+    (days: number) => {
+      if (process.env.EXPO_OS === 'ios') void Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
+      shiftDate(days);
+    },
+    [shiftDate],
   );
-  const byKey = new Map(totals.map((total) => [total.key, total]));
-  const ctx = {
-    sex: profile?.sex ?? 'male',
-    age: profile?.age ?? 30,
-    weightKg: profile?.weightKg ?? 70,
-    energyKcal: profile?.kcalTarget ?? 0,
-  } as const;
+
+  const pan = Gesture.Pan()
+    .activeOffsetX([-24, 24])
+    .failOffsetY([-18, 18])
+    .onUpdate((event) => {
+      tx.set(event.translationX);
+    })
+    .onEnd((event) => {
+      const direction = event.translationX < -72 ? 1 : event.translationX > 72 ? -1 : 0;
+      tx.set(withSpring(0, { mass: 0.4, damping: 16, stiffness: 180, velocity: event.velocityX }));
+      if (direction !== 0) scheduleOnRN(moveDay, direction);
+    });
+  const slide = useAnimatedStyle(() => ({ transform: [{ translateX: tx.get() * 0.42 }] }));
+
+  const title = isToday(date) ? t('today') : formatDay(date, language);
 
   return (
     <>
-      <Stack.Title large>{t('nutrition')}</Stack.Title>
+      <Stack.Title large>{title}</Stack.Title>
       <ScrollView
         contentInsetAdjustmentBehavior="automatic"
         contentContainerStyle={{ paddingHorizontal: space.md, paddingBottom: space.xxl, gap: space.lg }}
       >
-        <DaySwitcher
-          label={formatDay(date, language)}
-          previousLabel={t('previousDay')}
-          nextLabel={t('nextDay')}
-          onPrevious={() => moveDay(-1)}
-          onNext={() => moveDay(1)}
-        />
+        {foodKind === 'sample' ? (
+          <PressableScale feedback="row" haptic="selection" onPress={() => router.push('/database')}>
+            <Glass>
+              <AppText variant="subheadline">{t('starterBanner')}</AppText>
+              <AppText variant="footnote" tone="accent">
+                {t('getFullDatabase')}
+              </AppText>
+            </Glass>
+          </PressableScale>
+        ) : null}
 
-        {entries.length === 0 ? (
-          <Glass>
-            <AppText variant="title2">{t('nutrition')}</AppText>
-            <AppText variant="body" tone="secondary">
-              {t('nutritionEmpty')}
-            </AppText>
-          </Glass>
-        ) : (
-          NUTRIENT_GROUPS.map((group) => (
-            <View key={group} style={{ gap: space.sm }}>
-              <AppText variant="title3">{t(GROUP_KEY[group])}</AppText>
-              <Glass>
-                {nutrientsInGroup(group).map((meta, index) => (
-                  <NutrientRow
-                    key={meta.key}
-                    total={byKey.get(meta.key)}
-                    label={language === 'de' ? meta.labelDe : meta.labelEn}
-                    unit={meta.unit}
-                    digits={meta.digits}
-                    reference={referenceFor(meta.key, ctx)}
-                    color={groupColor(group)}
+        <GestureDetector gesture={pan}>
+          <Animated.View key={date} entering={FadeIn.duration(280)} style={slide}>
+            <DaySwitcher
+              label={formatDay(date, language)}
+              previousLabel={t('previousDay')}
+              nextLabel={t('nextDay')}
+              onPrevious={() => moveDay(-1)}
+              onNext={() => moveDay(1)}
+            />
+
+            <Glass style={{ marginTop: space.md, alignItems: 'center', gap: space.lg }}>
+              <ActivityRings
+                size={292}
+                tracks={[
+                  { progress: ratio, color: rings.calories, label: t('calories') },
+                  { progress: (profile?.proteinG ?? 0) > 0 ? protein / (profile?.proteinG ?? 1) : 0, color: rings.protein, label: t('protein'), delayMs: 80 },
+                  { progress: (profile?.carbsG ?? 0) > 0 ? carbs / (profile?.carbsG ?? 1) : 0, color: rings.carbs, label: t('carbs'), delayMs: 150 },
+                ]}
+              >
+                <CountUp
+                  value={displayEnergy(Math.abs(remaining), unit)}
+                  language={language}
+                  tone={over ? 'move' : 'primary'}
+                  style={{ fontSize: 52, lineHeight: 56, fontWeight: '700' }}
+                />
+                <AppText variant="footnote" tone="secondary">
+                  {over ? t('over') : t('remaining')} · {unit === 'kj' ? t('kj') : t('kcal')}
+                </AppText>
+              </ActivityRings>
+              <AppText variant="footnote" tone="tertiary">
+                {formatEnergy(consumed, unit, language)} / {formatEnergy(kcalTarget, unit, language)} {unit === 'kj' ? t('kj') : t('kcal')}
+              </AppText>
+              {ratio >= 0.98 && ratio <= 1.05 ? (
+                <AppText variant="footnote" tone="exercise" style={{ letterSpacing: 0.4 }}>
+                  {t('goalReached')}
+                </AppText>
+              ) : null}
+              <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignSelf: 'stretch' }}>
+                <Macro label={t('protein')} color={rings.protein} amount={protein} target={profile?.proteinG ?? 0} delay={70} language={language} />
+                <Macro label={t('carbs')} color={rings.carbs} amount={carbs} target={profile?.carbsG ?? 0} delay={140} language={language} />
+                <Macro label={t('fat')} color={rings.fat} amount={fat} target={profile?.fatG ?? 0} delay={210} language={language} />
+              </View>
+            </Glass>
+          </Animated.View>
+        </GestureDetector>
+        <PressableScale feedback="row" haptic="selection" onPress={() => router.push('/(tabs)/nutrition/micros')}>
+          <AppText variant="body" tone="accent">
+            {t('micros')}
+          </AppText>
+        </PressableScale>
+
+        {meals.map((meal) => {
+          const rows = entries.filter((entry) => entry.mealId === meal.id);
+          const mealKcal = rows.reduce((total, entry) => total + (entry.values.kcal ?? 0), 0);
+          return (
+            <Glass key={meal.id}>
+              <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'baseline' }}>
+                <AppText variant="headline">{mealTitle(meal, t)}</AppText>
+                <AppText variant="subheadline" tone="secondary">
+                  {formatEnergy(mealKcal, unit, language)} {unit === 'kj' ? t('kj') : t('kcal')}
+                </AppText>
+              </View>
+              {rows.length === 0 ? (
+                <AppText variant="footnote" tone="tertiary" style={{ marginTop: space.sm }}>
+                  {t('nothingLogged')}
+                </AppText>
+              ) : (
+                rows.map((entry) => (
+                  <EntryRow
+                    key={entry.id}
+                    entry={entry}
                     language={language}
-                    divider={index > 0}
-                    incompleteLabel={t('incomplete')}
-                    lowLabel={t('lowerConfidence')}
+                    unitLabel={unit === 'kj' ? t('kj') : t('kcal')}
+                    energy={formatEnergy(entry.values.kcal ?? 0, unit, language)}
+                    onOpen={() => openEntry(entry, date)}
+                    onDelete={() => {
+                      void deleteEntry(entry.id).then(refresh);
+                    }}
                   />
-                ))}
-                {group === 'fat' ? (
-                  <EpaRow
-                    epa={byKey.get('epa_g')}
-                    dha={byKey.get('dha_g')}
-                    language={language}
-                    label={t('epaDha')}
-                    incompleteLabel={t('incomplete')}
-                  />
-                ) : null}
-              </Glass>
-            </View>
-          ))
-        )}
-        <AppText variant="caption1" tone="tertiary">
-          {t('nutritionFoot')}
-        </AppText>
-        <AppText variant="caption1" tone="tertiary">
-          {t('disclaimer')}
-        </AppText>
+                ))
+              )}
+              <PressableScale
+                feedback="row"
+                haptic="selection"
+                onPress={() => router.push({ pathname: '/log', params: { mealId: String(meal.id), date } })}
+                style={{ marginTop: space.sm, paddingVertical: 4 }}
+              >
+                <AppText variant="body" tone="accent">
+                  {t('addFood')}
+                </AppText>
+              </PressableScale>
+            </Glass>
+          );
+        })}
+
+        <PressableScale feedback="row" haptic="selection" onPress={() => router.push('/meals')}>
+          <AppText variant="body" tone="secondary">
+            {t('addMeal')}
+          </AppText>
+        </PressableScale>
       </ScrollView>
     </>
   );
 }
 
-function NutrientRow({
-  total,
+function Macro({
   label,
-  unit,
-  digits,
-  reference,
   color,
+  amount,
+  target,
+  delay,
   language,
-  divider,
-  incompleteLabel,
-  lowLabel,
 }: {
-  total: NutrientTotal | undefined;
   label: string;
-  unit: string;
-  digits: number;
-  reference: ReturnType<typeof referenceFor>;
   color: string;
+  amount: number;
+  target: number;
+  delay: number;
   language: 'en' | 'de';
-  divider: boolean;
-  incompleteLabel: string;
-  lowLabel: string;
 }) {
-  const amount = total?.amount ?? 0;
-  const known = (total?.foodsWithValue ?? 0) > 0;
-  const fraction = reference && reference.amount > 0 ? amount / reference.amount : 0;
-  const over = reference?.kind === 'limit' && amount > reference.amount;
+  const left = Math.max(target - amount, 0);
   return (
-    <View style={{ gap: 8, paddingTop: divider ? space.md : 0, borderTopWidth: divider ? 1 : 0, borderTopColor: colors.separator, marginTop: divider ? space.md : 0 }}>
-      <View style={{ flexDirection: 'row', justifyContent: 'space-between', gap: 12 }}>
-        <AppText variant="body" style={{ flex: 1 }}>
-          {label}
-        </AppText>
-        <AppText variant="body">
-          {known ? formatNumber(amount, digits, language) : '—'} {unit}
-        </AppText>
-      </View>
-      {reference ? <NutrientBar fraction={known ? fraction : 0} over={over} color={color} /> : null}
-      <View style={{ flexDirection: 'row', justifyContent: 'space-between', gap: 8 }}>
-        <AppText variant="caption1" tone={total?.incomplete ? 'secondary' : 'tertiary'}>
-          {total?.incomplete ? incompleteLabel : reference ? `${Math.round(fraction * 100)}%` : ''}
-        </AppText>
-        <AppText variant="caption1" tone={total?.lowConfidence ? 'secondary' : 'tertiary'}>
-          {total?.lowConfidence ? lowLabel : reference?.kind === 'limit' ? reference.note : ''}
-        </AppText>
-      </View>
-    </View>
-  );
-}
-
-function EpaRow({
-  epa,
-  dha,
-  language,
-  label,
-  incompleteLabel,
-}: {
-  epa: NutrientTotal | undefined;
-  dha: NutrientTotal | undefined;
-  language: 'en' | 'de';
-  label: string;
-  incompleteLabel: string;
-}) {
-  if (!epa?.foodsWithValue && !dha?.foodsWithValue) return null;
-  const amount = (epa?.amount ?? 0) + (dha?.amount ?? 0);
-  const ref = epaDhaReference();
-  const incomplete = Boolean(epa?.incomplete || dha?.incomplete);
-  return (
-    <View style={{ gap: 8, paddingTop: space.md, borderTopWidth: 1, borderTopColor: colors.separator, marginTop: space.md }}>
-      <View style={{ flexDirection: 'row', justifyContent: 'space-between' }}>
-        <AppText variant="body">{label}</AppText>
-        <AppText variant="body">{formatNumber(amount, 2, language)} g</AppText>
-      </View>
-      <NutrientBar fraction={amount / ref.amount} over={false} />
-      <AppText variant="caption1" tone="tertiary">
-        {incomplete ? incompleteLabel : `${Math.round((amount / ref.amount) * 100)}% · ${ref.note}`}
+    <View style={{ alignItems: 'center', gap: 8, flex: 1 }}>
+      <GlowRing progress={target > 0 ? amount / target : 0} color={color} size={72} stroke={8} delayMs={delay} label={label} />
+      <CountUp value={amount} digits={amount >= 100 ? 0 : 1} language={language} variant="headline" />
+      <AppText variant="caption1" tone="secondary">
+        {label}
+      </AppText>
+      <AppText variant="caption2" tone="tertiary">
+        {formatNumber(left, 0, language)} g
       </AppText>
     </View>
   );
 }
 
-function groupColor(group: (typeof NUTRIENT_GROUPS)[number]): string {
-  if (group === 'energy') return rings.calories;
-  if (group === 'carbohydrate') return rings.carbs;
-  if (group === 'fat') return rings.fat;
-  return 'rgba(255,255,255,0.88)';
+function EntryRow({
+  entry,
+  energy,
+  unitLabel,
+  language,
+  onOpen,
+  onDelete,
+}: {
+  entry: Entry;
+  energy: string;
+  unitLabel: string;
+  language: 'en' | 'de';
+  onOpen: () => void;
+  onDelete: () => void;
+}) {
+  const grams = entry.grams == null ? entry.amountLabel : `${trimNum(entry.grams, language)} g`;
+  return (
+    <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8, borderTopWidth: 1, borderTopColor: colors.separator, marginTop: space.sm }}>
+      <PressableScale feedback="row" haptic="selection" onPress={onOpen} style={{ flex: 1, paddingVertical: 8 }}>
+        <AppText variant="body" numberOfLines={1}>
+          {entry.name}
+        </AppText>
+        <AppText variant="caption1" tone="secondary">
+          {grams ?? ''}
+        </AppText>
+      </PressableScale>
+      <AppText variant="callout">
+        {energy} {unitLabel}
+      </AppText>
+      <PressableScale accessibilityLabel="Delete" haptic="medium" onPress={onDelete}>
+        <Icon name="trash" color={colors.textTertiary} size={18} />
+      </PressableScale>
+    </View>
+  );
+}
+
+function openEntry(entry: Entry, date: string) {
+  if (entry.source === 'quick' || !entry.foodRef) {
+    router.push({ pathname: '/quick-add', params: { entryId: String(entry.id), date, mealId: String(entry.mealId) } });
+    return;
+  }
+  router.push({
+    pathname: '/amount',
+    params: {
+      entryId: String(entry.id),
+      source: entry.source,
+      ref: entry.foodRef,
+      date,
+      mealId: String(entry.mealId),
+    },
+  });
+}
+
+function sum(entries: Entry[], key: 'kcal' | 'protein_g' | 'carbs_g' | 'fat_g'): number {
+  return entries.reduce((total, entry) => total + (entry.values[key] ?? 0), 0);
+}
+
+function trimNum(value: number, language: 'en' | 'de'): string {
+  const digits = Number.isInteger(value) ? 0 : 1;
+  return new Intl.NumberFormat(language === 'de' ? 'de-DE' : 'en-GB', { maximumFractionDigits: digits }).format(value);
 }

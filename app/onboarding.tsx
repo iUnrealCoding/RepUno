@@ -106,7 +106,7 @@ export default function OnboardingScreen() {
       language,
       onboarded: true,
     });
-    router.replace('/(tabs)/today');
+    router.replace('/(tabs)/home');
   }
 
   const titles = [t('questionSex'), t('questionAge'), t('questionHeight'), t('questionWeight'), t('questionActivity'), t('questionGoal'), t('questionReview')];

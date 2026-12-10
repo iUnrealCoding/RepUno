@@ -39,5 +39,5 @@ export default function Gate() {
     );
   }
   if (!profile?.onboarded) return <Redirect href="/onboarding" />;
-  return <Redirect href="/(tabs)/today" />;
+  return <Redirect href="/(tabs)/home" />;
 }
