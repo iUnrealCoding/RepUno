@@ -8,6 +8,8 @@ import type { FoodHit } from '@/db/types';
 import { useApp } from '@/features/state';
 import { foldSearch } from '@/features/search/normalize';
 import { formatNumber } from '@/features/units/convert';
+import { Glass } from '@/ui/glass';
+import { MacroSplit } from '@/ui/macro-split';
 import { PressableScale } from '@/ui/pressable';
 import { AppText } from '@/ui/text';
 import { space } from '@/ui/theme';
@@ -98,9 +100,12 @@ export default function LogScreen() {
         </View>
 
         {!query.trim() ? (
-          <AppText variant="footnote" tone="secondary">
-            {t('typeToSearch')}
-          </AppText>
+          <Glass>
+            <AppText variant="title3">{t('addFood')}</AppText>
+            <AppText variant="body" tone="secondary">
+              {t('typeToSearch')}
+            </AppText>
+          </Glass>
         ) : null}
 
         <Section title={t('favourites')} empty={favShown.length === 0 && !query.trim()}>
@@ -130,9 +135,10 @@ export default function LogScreen() {
         {query.trim() ? (
           <Section title={t('results')}>
             {hits.length === 0 && !searching ? (
-              <View style={{ gap: space.sm }}>
+              <Glass>
+                <AppText variant="title3">{t('noResults')}</AppText>
                 <AppText variant="body" tone="secondary">
-                  {t('noResults')}
+                  {t('typeToSearch')}
                 </AppText>
                 <PressableScale
                   haptic="selection"
@@ -147,7 +153,7 @@ export default function LogScreen() {
                     {t('createFood')}
                   </AppText>
                 </PressableScale>
-              </View>
+              </Glass>
             ) : (
               hits.map((hit) => (
                 <FoodLine
@@ -155,6 +161,9 @@ export default function LogScreen() {
                   name={hit.name}
                   detail={[hit.brand, sourceLabel(hit.source, t)].filter(Boolean).join(' · ')}
                   kcal={hit.kcalPer100}
+                  protein={hit.proteinPer100}
+                  carbs={hit.carbsPer100}
+                  fat={hit.fatPer100}
                   language={language}
                   onPress={() => openHit(hit)}
                 />
@@ -185,30 +194,39 @@ function FoodLine({
   kcal,
   language,
   onPress,
+  protein,
+  carbs,
+  fat,
 }: {
   name: string;
   detail?: string | null;
   kcal: number | null;
   language: 'en' | 'de';
   onPress: () => void;
+  protein?: number | null;
+  carbs?: number | null;
+  fat?: number | null;
 }) {
   return (
-    <PressableScale feedback="row" haptic="selection" onPress={onPress} style={{ paddingVertical: 8 }}>
-      <View style={{ flexDirection: 'row', justifyContent: 'space-between', gap: 12 }}>
-        <View style={{ flex: 1 }}>
-          <AppText variant="body" numberOfLines={2}>
-            {name}
-          </AppText>
-          {detail ? (
-            <AppText variant="caption1" tone="secondary" numberOfLines={1}>
-              {detail}
+    <PressableScale feedback="row" haptic="selection" onPress={onPress} style={{ paddingVertical: 4 }}>
+      <Glass style={{ gap: 8 }}>
+        <View style={{ flexDirection: 'row', justifyContent: 'space-between', gap: 12, alignItems: 'center' }}>
+          <View style={{ flex: 1, gap: 2 }}>
+            <AppText variant="headline" numberOfLines={2}>
+              {name}
             </AppText>
-          ) : null}
+            {detail ? (
+              <AppText variant="caption1" tone="secondary" numberOfLines={1}>
+                {detail}
+              </AppText>
+            ) : null}
+          </View>
+          <AppText variant="title3">
+            {kcal == null ? '' : formatNumber(kcal, 0, language)}
+          </AppText>
         </View>
-        <AppText variant="callout" tone="secondary">
-          {kcal == null ? '' : `${formatNumber(kcal, 0, language)}`}
-        </AppText>
-      </View>
+        <MacroSplit protein={protein ?? 0} carbs={carbs ?? 0} fat={fat ?? 0} height={6} />
+      </Glass>
     </PressableScale>
   );
 }

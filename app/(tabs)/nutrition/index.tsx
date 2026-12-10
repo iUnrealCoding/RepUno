@@ -1,3 +1,4 @@
+import * as Haptics from 'expo-haptics';
 import { Stack } from 'expo-router';
 import { useEffect, useState } from 'react';
 import { ScrollView, View } from 'react-native';
@@ -10,11 +11,11 @@ import { NUTRIENT_GROUPS, NUTRIENT_KEYS, nutrientsInGroup } from '@/features/nut
 import { epaDhaReference, referenceFor } from '@/features/nutrition/references';
 import { useApp } from '@/features/state';
 import { formatNumber } from '@/features/units/convert';
+import { DaySwitcher } from '@/ui/day-switcher';
+import { Glass } from '@/ui/glass';
 import { NutrientBar } from '@/ui/nutrient-bar';
-import { PressableScale } from '@/ui/pressable';
 import { AppText } from '@/ui/text';
-import { colors, radius, space } from '@/ui/theme';
-import { Icon } from '@/ui/icon';
+import { colors, rings, space } from '@/ui/theme';
 
 const GROUP_KEY = {
   energy: 'groupEnergy',
@@ -39,6 +40,11 @@ export default function NutritionScreen() {
     };
   }, [date, revision]);
 
+  function moveDay(days: -1 | 1) {
+    if (process.env.EXPO_OS === 'ios') void Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
+    shiftDate(days);
+  }
+
   const totals = aggregateDay(
     entries.map((entry) => ({ values: entry.values, source: entry.source })),
     NUTRIENT_KEYS,
@@ -58,29 +64,26 @@ export default function NutritionScreen() {
         contentInsetAdjustmentBehavior="automatic"
         contentContainerStyle={{ paddingHorizontal: space.md, paddingBottom: space.xxl, gap: space.lg }}
       >
-        <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' }}>
-          <PressableScale accessibilityLabel={t('previousDay')} haptic="selection" onPress={() => shiftDate(-1)}>
-            <Icon name="chevron.left" color={colors.textSecondary} />
-          </PressableScale>
-          <AppText variant="subheadline" tone="secondary">
-            {formatDay(date, language)}
-          </AppText>
-          <PressableScale accessibilityLabel={t('nextDay')} haptic="selection" onPress={() => shiftDate(1)}>
-            <Icon name="chevron.right" color={colors.textSecondary} />
-          </PressableScale>
-        </View>
+        <DaySwitcher
+          label={formatDay(date, language)}
+          previousLabel={t('previousDay')}
+          nextLabel={t('nextDay')}
+          onPrevious={() => moveDay(-1)}
+          onNext={() => moveDay(1)}
+        />
 
         {entries.length === 0 ? (
-          <View style={card}>
+          <Glass>
+            <AppText variant="title2">{t('nutrition')}</AppText>
             <AppText variant="body" tone="secondary">
               {t('nutritionEmpty')}
             </AppText>
-          </View>
+          </Glass>
         ) : (
           NUTRIENT_GROUPS.map((group) => (
             <View key={group} style={{ gap: space.sm }}>
               <AppText variant="title3">{t(GROUP_KEY[group])}</AppText>
-              <View style={card}>
+              <Glass>
                 {nutrientsInGroup(group).map((meta, index) => (
                   <NutrientRow
                     key={meta.key}
@@ -89,6 +92,7 @@ export default function NutritionScreen() {
                     unit={meta.unit}
                     digits={meta.digits}
                     reference={referenceFor(meta.key, ctx)}
+                    color={groupColor(group)}
                     language={language}
                     divider={index > 0}
                     incompleteLabel={t('incomplete')}
@@ -104,7 +108,7 @@ export default function NutritionScreen() {
                     incompleteLabel={t('incomplete')}
                   />
                 ) : null}
-              </View>
+              </Glass>
             </View>
           ))
         )}
@@ -125,6 +129,7 @@ function NutrientRow({
   unit,
   digits,
   reference,
+  color,
   language,
   divider,
   incompleteLabel,
@@ -135,6 +140,7 @@ function NutrientRow({
   unit: string;
   digits: number;
   reference: ReturnType<typeof referenceFor>;
+  color: string;
   language: 'en' | 'de';
   divider: boolean;
   incompleteLabel: string;
@@ -154,7 +160,7 @@ function NutrientRow({
           {known ? formatNumber(amount, digits, language) : '—'} {unit}
         </AppText>
       </View>
-      {reference ? <NutrientBar fraction={known ? fraction : 0} over={over} /> : null}
+      {reference ? <NutrientBar fraction={known ? fraction : 0} over={over} color={color} /> : null}
       <View style={{ flexDirection: 'row', justifyContent: 'space-between', gap: 8 }}>
         <AppText variant="caption1" tone={total?.incomplete ? 'secondary' : 'tertiary'}>
           {total?.incomplete ? incompleteLabel : reference ? `${Math.round(fraction * 100)}%` : ''}
@@ -198,9 +204,9 @@ function EpaRow({
   );
 }
 
-const card = {
-  backgroundColor: colors.surface,
-  borderRadius: radius.card,
-  borderCurve: 'continuous' as const,
-  padding: space.md,
-};
+function groupColor(group: (typeof NUTRIENT_GROUPS)[number]): string {
+  if (group === 'energy') return rings.calories;
+  if (group === 'carbohydrate') return rings.carbs;
+  if (group === 'fat') return rings.fat;
+  return 'rgba(255,255,255,0.88)';
+}

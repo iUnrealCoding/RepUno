@@ -1,15 +1,17 @@
 import { router } from 'expo-router';
 import { useMemo, useState } from 'react';
 import { ScrollView, TextInput, View } from 'react-native';
+import Animated, { FadeInDown } from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { planTargets, type ActivityLevel, type Goal, type Sex } from '@/features/goals/tdee';
 import { useApp } from '@/features/state';
 import { parseDecimal } from '@/features/units/convert';
 import { Button } from '@/ui/button';
+import { Glass } from '@/ui/glass';
 import { PressableScale } from '@/ui/pressable';
 import { AppText } from '@/ui/text';
-import { colors, radius, space } from '@/ui/theme';
+import { colors, space } from '@/ui/theme';
 
 const ACTIVITIES: ActivityLevel[] = ['sedentary', 'light', 'moderate', 'high', 'very_high'];
 const ACTIVITY_HINT = {
@@ -122,9 +124,20 @@ export default function OnboardingScreen() {
         flexGrow: 1,
       }}
     >
-      <AppText variant="caption1" tone="tertiary">
-        {step + 1} / 7
-      </AppText>
+      <View style={{ flexDirection: 'row', gap: 6 }}>
+        {titles.map((title, index) => (
+          <View
+            key={title}
+            style={{
+              height: 4,
+              flex: 1,
+              borderRadius: 99,
+              backgroundColor: index <= step ? colors.textPrimary : 'rgba(255,255,255,0.16)',
+            }}
+          />
+        ))}
+      </View>
+      <Animated.View key={step} entering={FadeInDown.duration(320)} style={{ gap: space.lg }}>
       <AppText variant="largeTitle">{titles[step]}</AppText>
 
       {step === 0 ? (
@@ -173,6 +186,7 @@ export default function OnboardingScreen() {
           {error}
         </AppText>
       ) : null}
+      </Animated.View>
       <View style={{ flex: 1 }} />
       <Button
         label={step === 6 ? t('start') : t('continue')}
@@ -198,23 +212,14 @@ function Choice({
 }) {
   return (
     <PressableScale haptic="selection" onPress={onPress}>
-      <View
-        style={{
-          backgroundColor: selected ? colors.surfaceElevated : colors.surface,
-          borderRadius: radius.card,
-          borderCurve: 'continuous',
-          padding: space.md,
-          borderWidth: selected ? 1 : 0,
-          borderColor: colors.accent,
-        }}
-      >
-        <AppText variant="headline">{label}</AppText>
+      <Glass highlighted={selected}>
+        <AppText variant="title3">{label}</AppText>
         {hint ? (
           <AppText variant="footnote" tone="secondary">
             {hint}
           </AppText>
         ) : null}
-      </View>
+      </Glass>
     </PressableScale>
   );
 }

@@ -3,19 +3,22 @@ import { Stack, router } from 'expo-router';
 import { useCallback, useEffect, useState } from 'react';
 import { ScrollView, View } from 'react-native';
 import { Gesture, GestureDetector } from 'react-native-gesture-handler';
-import Animated, { useAnimatedStyle, useSharedValue, withSpring } from 'react-native-reanimated';
+import Animated, { FadeIn, useAnimatedStyle, useSharedValue, withSpring } from 'react-native-reanimated';
 import { scheduleOnRN } from 'react-native-worklets';
 
 import { deleteEntry, isCelebrated, listEntries, listMeals, markCelebrated } from '@/db/user';
 import { mealTitle, type Entry, type Meal } from '@/db/types';
 import { formatDay, isToday } from '@/features/dates';
 import { useApp } from '@/features/state';
-import { formatEnergy, formatNumber } from '@/features/units/convert';
+import { displayEnergy, formatEnergy, formatNumber } from '@/features/units/convert';
+import { CountUp } from '@/ui/count-up';
+import { DaySwitcher } from '@/ui/day-switcher';
+import { Glass } from '@/ui/glass';
+import { ActivityRings, GlowRing } from '@/ui/glow-ring';
 import { Icon } from '@/ui/icon';
 import { PressableScale } from '@/ui/pressable';
-import { Ring } from '@/ui/ring';
 import { AppText } from '@/ui/text';
-import { colors, radius, rings, space } from '@/ui/theme';
+import { colors, rings, space } from '@/ui/theme';
 
 export default function TodayScreen() {
   const { t, language, date, shiftDate, profile, revision, refresh, foodKind } = useApp();
@@ -72,11 +75,11 @@ export default function TodayScreen() {
       tx.set(event.translationX);
     })
     .onEnd((event) => {
-      const direction = event.translationX < -64 ? 1 : event.translationX > 64 ? -1 : 0;
-      tx.set(withSpring(0, { duration: 400, dampingRatio: 0.8, velocity: event.velocityX }));
+      const direction = event.translationX < -72 ? 1 : event.translationX > 72 ? -1 : 0;
+      tx.set(withSpring(0, { mass: 0.4, damping: 16, stiffness: 180, velocity: event.velocityX }));
       if (direction !== 0) scheduleOnRN(moveDay, direction);
     });
-  const slide = useAnimatedStyle(() => ({ transform: [{ translateX: tx.get() * 0.12 }] }));
+  const slide = useAnimatedStyle(() => ({ transform: [{ translateX: tx.get() * 0.42 }] }));
 
   const title = isToday(date) ? t('today') : formatDay(date, language);
 
@@ -89,79 +92,58 @@ export default function TodayScreen() {
       >
         {foodKind === 'sample' ? (
           <PressableScale feedback="row" haptic="selection" onPress={() => router.push('/database')}>
-            <View style={cardStyle}>
+            <Glass>
               <AppText variant="subheadline">{t('starterBanner')}</AppText>
-              <AppText variant="footnote" tone="accent" style={{ marginTop: 6 }}>
+              <AppText variant="footnote" tone="accent">
                 {t('getFullDatabase')}
               </AppText>
-            </View>
+            </Glass>
           </PressableScale>
         ) : null}
 
         <GestureDetector gesture={pan}>
-          <Animated.View style={slide}>
-            <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' }}>
-              <PressableScale accessibilityLabel={t('previousDay')} haptic="selection" onPress={() => moveDay(-1)}>
-                <Icon name="chevron.left" color={colors.textSecondary} />
-              </PressableScale>
-              <AppText variant="subheadline" tone="secondary">
-                {formatDay(date, language)}
-              </AppText>
-              <PressableScale accessibilityLabel={t('nextDay')} haptic="selection" onPress={() => moveDay(1)}>
-                <Icon name="chevron.right" color={colors.textSecondary} />
-              </PressableScale>
-            </View>
+          <Animated.View key={date} entering={FadeIn.duration(280)} style={slide}>
+            <DaySwitcher
+              label={formatDay(date, language)}
+              previousLabel={t('previousDay')}
+              nextLabel={t('nextDay')}
+              onPrevious={() => moveDay(-1)}
+              onNext={() => moveDay(1)}
+            />
 
-            <View style={[cardStyle, { marginTop: space.md, alignItems: 'center', gap: space.lg }]}>
-              <Ring
-                progress={ratio}
-                color={rings.calories}
-                size={228}
-                stroke={16}
-                label={t('calories')}
+            <Glass style={{ marginTop: space.md, alignItems: 'center', gap: space.lg }}>
+              <ActivityRings
+                size={292}
+                tracks={[
+                  { progress: ratio, color: rings.calories, label: t('calories') },
+                  { progress: (profile?.proteinG ?? 0) > 0 ? protein / (profile?.proteinG ?? 1) : 0, color: rings.protein, label: t('protein'), delayMs: 80 },
+                  { progress: (profile?.carbsG ?? 0) > 0 ? carbs / (profile?.carbsG ?? 1) : 0, color: rings.carbs, label: t('carbs'), delayMs: 150 },
+                ]}
               >
-                <AppText variant="title1" tone={over ? 'move' : 'primary'}>
-                  {formatEnergy(Math.abs(remaining), unit, language)}
-                </AppText>
+                <CountUp
+                  value={displayEnergy(Math.abs(remaining), unit)}
+                  language={language}
+                  tone={over ? 'move' : 'primary'}
+                  style={{ fontSize: 52, lineHeight: 56, fontWeight: '700' }}
+                />
                 <AppText variant="footnote" tone="secondary">
                   {over ? t('over') : t('remaining')} · {unit === 'kj' ? t('kj') : t('kcal')}
                 </AppText>
-              </Ring>
+              </ActivityRings>
+              <AppText variant="footnote" tone="tertiary">
+                {formatEnergy(consumed, unit, language)} / {formatEnergy(kcalTarget, unit, language)} {unit === 'kj' ? t('kj') : t('kcal')}
+              </AppText>
               {ratio >= 0.98 && ratio <= 1.05 ? (
-                <AppText variant="footnote" tone="exercise">
+                <AppText variant="footnote" tone="exercise" style={{ letterSpacing: 0.4 }}>
                   {t('goalReached')}
                 </AppText>
               ) : null}
               <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignSelf: 'stretch' }}>
-                <Macro
-                  label={t('protein')}
-                  color={rings.protein}
-                  amount={protein}
-                  target={profile?.proteinG ?? 0}
-                  delay={70}
-                  unit="g"
-                  language={language}
-                />
-                <Macro
-                  label={t('carbs')}
-                  color={rings.carbs}
-                  amount={carbs}
-                  target={profile?.carbsG ?? 0}
-                  delay={140}
-                  unit="g"
-                  language={language}
-                />
-                <Macro
-                  label={t('fat')}
-                  color={rings.fat}
-                  amount={fat}
-                  target={profile?.fatG ?? 0}
-                  delay={210}
-                  unit="g"
-                  language={language}
-                />
+                <Macro label={t('protein')} color={rings.protein} amount={protein} target={profile?.proteinG ?? 0} delay={70} language={language} />
+                <Macro label={t('carbs')} color={rings.carbs} amount={carbs} target={profile?.carbsG ?? 0} delay={140} language={language} />
+                <Macro label={t('fat')} color={rings.fat} amount={fat} target={profile?.fatG ?? 0} delay={210} language={language} />
               </View>
-            </View>
+            </Glass>
           </Animated.View>
         </GestureDetector>
 
@@ -169,7 +151,7 @@ export default function TodayScreen() {
           const rows = entries.filter((entry) => entry.mealId === meal.id);
           const mealKcal = rows.reduce((total, entry) => total + (entry.values.kcal ?? 0), 0);
           return (
-            <View key={meal.id} style={cardStyle}>
+            <Glass key={meal.id}>
               <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'baseline' }}>
                 <AppText variant="headline">{mealTitle(meal, t)}</AppText>
                 <AppText variant="subheadline" tone="secondary">
@@ -205,7 +187,7 @@ export default function TodayScreen() {
                   {t('addFood')}
                 </AppText>
               </PressableScale>
-            </View>
+            </Glass>
           );
         })}
 
@@ -225,7 +207,6 @@ function Macro({
   amount,
   target,
   delay,
-  unit,
   language,
 }: {
   label: string;
@@ -233,18 +214,18 @@ function Macro({
   amount: number;
   target: number;
   delay: number;
-  unit: string;
   language: 'en' | 'de';
 }) {
+  const left = Math.max(target - amount, 0);
   return (
     <View style={{ alignItems: 'center', gap: 8, flex: 1 }}>
-      <Ring progress={target > 0 ? amount / target : 0} color={color} size={76} stroke={8} delayMs={delay} label={label} />
-      <AppText variant="headline">{formatNumber(amount, amount >= 100 ? 0 : 1, language)}</AppText>
+      <GlowRing progress={target > 0 ? amount / target : 0} color={color} size={72} stroke={8} delayMs={delay} label={label} />
+      <CountUp value={amount} digits={amount >= 100 ? 0 : 1} language={language} variant="headline" />
       <AppText variant="caption1" tone="secondary">
         {label}
       </AppText>
       <AppText variant="caption2" tone="tertiary">
-        {formatNumber(Math.max(target - amount, 0), 0, language)} {unit}
+        {formatNumber(left, 0, language)} g
       </AppText>
     </View>
   );
@@ -311,10 +292,3 @@ function trimNum(value: number, language: 'en' | 'de'): string {
   const digits = Number.isInteger(value) ? 0 : 1;
   return new Intl.NumberFormat(language === 'de' ? 'de-DE' : 'en-GB', { maximumFractionDigits: digits }).format(value);
 }
-
-const cardStyle = {
-  backgroundColor: colors.surface,
-  borderRadius: radius.card,
-  borderCurve: 'continuous' as const,
-  padding: space.md,
-};

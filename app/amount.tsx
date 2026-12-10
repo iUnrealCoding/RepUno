@@ -11,9 +11,11 @@ import { scalePer100 } from '@/features/nutrition/nutrients';
 import { formatNumber, parseDecimal } from '@/features/units/convert';
 import { todayISO } from '@/features/dates';
 import { Button } from '@/ui/button';
+import { Glass } from '@/ui/glass';
+import { MacroSplit } from '@/ui/macro-split';
 import { PressableScale } from '@/ui/pressable';
 import { AppText } from '@/ui/text';
-import { colors, radius, space } from '@/ui/theme';
+import { colors, radius, rings, space } from '@/ui/theme';
 
 type Mode = 'grams' | 'serving' | 'piece';
 
@@ -150,7 +152,7 @@ export default function AmountScreen() {
             {active.brand}
           </AppText>
         ) : null}
-        <PressableScale haptic="selection" onPress={() => void toggleFav()}>
+        <PressableScale haptic="success" onPress={() => void toggleFav()}>
           <AppText variant="body" tone="accent">
             {favourite ? t('unfavourite') : t('favourite')}
           </AppText>
@@ -210,12 +212,15 @@ export default function AmountScreen() {
         ) : null}
 
         {preview ? (
-          <View style={{ backgroundColor: colors.surface, borderRadius: radius.card, borderCurve: 'continuous', padding: space.md, gap: 6 }}>
+          <Glass style={{ gap: space.md }}>
+            <MacroSplit protein={preview.protein_g ?? 0} carbs={preview.carbs_g ?? 0} fat={preview.fat_g ?? 0} height={10} />
+            <View style={{ flexDirection: 'row', justifyContent: 'space-between' }}>
+              <MacroFigure label={t('protein')} value={formatNumber(preview.protein_g ?? 0, 1, language)} color={rings.protein} />
+              <MacroFigure label={t('carbs')} value={formatNumber(preview.carbs_g ?? 0, 1, language)} color={rings.carbs} />
+              <MacroFigure label={t('fat')} value={formatNumber(preview.fat_g ?? 0, 1, language)} color={rings.fat} />
+            </View>
             <Line label={t('calories')} value={`${formatNumber(preview.kcal ?? 0, 0, language)} ${t('kcal')}`} />
-            <Line label={t('protein')} value={`${formatNumber(preview.protein_g ?? 0, 1, language)} g`} />
-            <Line label={t('carbs')} value={`${formatNumber(preview.carbs_g ?? 0, 1, language)} g`} />
-            <Line label={t('fat')} value={`${formatNumber(preview.fat_g ?? 0, 1, language)} g`} />
-          </View>
+          </Glass>
         ) : null}
 
         <AppText variant="footnote" tone="secondary">
@@ -261,6 +266,18 @@ function Chip({ label, selected, onPress }: { label: string; selected: boolean; 
         </AppText>
       </View>
     </PressableScale>
+  );
+}
+
+function MacroFigure({ label, value, color }: { label: string; value: string; color: string }) {
+  return (
+    <View style={{ alignItems: 'flex-start', gap: 2, flex: 1 }}>
+      <View style={{ width: 18, height: 4, borderRadius: 99, backgroundColor: color }} />
+      <AppText variant="title2">{value}</AppText>
+      <AppText variant="caption1" tone="secondary">
+        {label}
+      </AppText>
+    </View>
   );
 }
 

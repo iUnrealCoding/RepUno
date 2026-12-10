@@ -3,6 +3,7 @@ import { ScrollView, View } from 'react-native';
 
 import { useApp } from '@/features/state';
 import { formatEnergy, formatNumber } from '@/features/units/convert';
+import { Glass } from '@/ui/glass';
 import { PressableScale } from '@/ui/pressable';
 import { AppText } from '@/ui/text';
 import { colors, radius, space } from '@/ui/theme';
@@ -18,16 +19,16 @@ export default function SettingsScreen() {
         contentInsetAdjustmentBehavior="automatic"
         contentContainerStyle={{ paddingHorizontal: space.md, paddingBottom: space.xxl, gap: space.lg }}
       >
-        <View style={card}>
+        <Glass>
           <Row label={t('editGoals')} value={`${formatEnergy(profile.kcalTarget, energy, language)} ${energy === 'kj' ? t('kj') : t('kcal')}`} onPress={() => router.push('/goals')} />
           <Row label={t('meals')} onPress={() => router.push('/meals')} />
-        </View>
+        </Glass>
 
         <View style={{ gap: space.sm }}>
           <AppText variant="footnote" tone="secondary">
             {t('units')}
           </AppText>
-          <View style={card}>
+          <Glass>
             <AppText variant="subheadline" tone="secondary">
               {t('massUnit')}
             </AppText>
@@ -50,14 +51,14 @@ export default function SettingsScreen() {
               value={profile.unitEnergy}
               onChange={(unitEnergy) => void saveProfile({ ...profile, unitEnergy: unitEnergy as 'kcal' | 'kj' })}
             />
-          </View>
+          </Glass>
         </View>
 
         <View style={{ gap: space.sm }}>
           <AppText variant="footnote" tone="secondary">
             {t('language')}
           </AppText>
-          <View style={card}>
+          <Glass>
             <Choice
               options={[
                 { id: 'en', label: t('english') },
@@ -66,10 +67,10 @@ export default function SettingsScreen() {
               value={language}
               onChange={(lang) => void setLanguage(lang as 'en' | 'de')}
             />
-          </View>
+          </Glass>
         </View>
 
-        <View style={card}>
+        <Glass>
           <Row
             label={t('database')}
             value={foodKind === 'full' ? t('dbFull') : t('dbSample')}
@@ -77,7 +78,7 @@ export default function SettingsScreen() {
           />
           <Row label={t('updates')} onPress={() => router.push('/updates')} />
           <Row label={t('about')} onPress={() => router.push('/about')} />
-        </View>
+        </Glass>
         <AppText variant="caption1" tone="tertiary">
           {t('disclaimer')}
         </AppText>
@@ -137,11 +138,3 @@ function Choice({
     </View>
   );
 }
-
-const card = {
-  backgroundColor: colors.surface,
-  borderRadius: radius.card,
-  borderCurve: 'continuous' as const,
-  padding: space.md,
-  gap: 4,
-};

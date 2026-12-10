@@ -7,9 +7,11 @@ import { colors, withAlpha } from './theme';
 export function NutrientBar({
   fraction,
   over,
+  color,
 }: {
   fraction: number;
   over: boolean;
+  color?: string;
 }) {
   const width = useSharedValue(0);
   useEffect(() => {
@@ -26,7 +28,7 @@ export function NutrientBar({
   return (
     <View
       style={{
-        height: 4,
+        height: 6,
         borderRadius: 999,
         backgroundColor: colors.separator,
         overflow: 'hidden',
@@ -35,9 +37,9 @@ export function NutrientBar({
       <Animated.View
         style={[
           {
-            height: 4,
+            height: 6,
             borderRadius: 999,
-            backgroundColor: over ? colors.move : withAlpha('#FFFFFF', 0.82),
+            backgroundColor: over ? colors.move : (color ?? withAlpha('#FFFFFF', 0.88)),
           },
           fill,
         ]}
