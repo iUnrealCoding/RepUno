@@ -1,6 +1,7 @@
 import { Stack, useFocusEffect } from 'expo-router';
 import { useCallback, useState } from 'react';
 import { ActivityIndicator, ScrollView, View } from 'react-native';
+import Svg, { Circle, Path } from 'react-native-svg';
 
 import { unlockBadges, unlockedBadges } from '@/db/achievements';
 import { listPhotos, listWeights, listMeasurements } from '@/db/body';
@@ -85,10 +86,11 @@ export default function ScoreScreen() {
             const on = owned.includes(badge.id);
             const name = language === 'de' ? badge.nameDe : badge.nameEn;
             return (
-              <PressableScale key={`${badge.id}-${name}`} haptic="selection" onPress={() => setCelebrate(name)} style={{ width: '30%' }}>
-                <Glass style={{ alignItems: 'center', gap: 6, opacity: on ? 1 : 0.4, borderColor: on ? colors.accent : undefined }}>
-                  <AppText variant="title2">{on ? '🏅' : '○'}</AppText>
-                  <AppText variant="caption2" style={{ textAlign: 'center' }}>{name}</AppText>
+              <PressableScale key={`${badge.id}-${name}`} haptic="selection" accessibilityLabel={name} onPress={() => setCelebrate(name)} style={{ width: '47%' }}>
+                <Glass style={{ alignItems: 'center', gap: 6, minHeight: 132, opacity: on ? 1 : 0.85, borderColor: on ? colors.accent : undefined }}>
+                  <Medal earned={on} />
+                  <AppText variant="caption1" style={{ textAlign: 'center' }}>{name}</AppText>
+                  <AppText variant="caption2" tone="tertiary" style={{ textAlign: 'center' }}>{requirement(badge.id, language)}</AppText>
                 </Glass>
               </PressableScale>
             );
@@ -106,6 +108,55 @@ export default function ScoreScreen() {
       ) : null}
     </>
   );
+}
+
+function Medal({ earned }: { earned: boolean }) {
+  const metal = earned ? '#FFD60A' : 'rgba(255,255,255,0.45)';
+  return (
+    <Svg width={48} height={48} viewBox="0 0 48 48">
+      <Path d="M16 4h6l2 10h-10z" fill={earned ? '#FF375F' : 'transparent'} stroke={metal} strokeWidth={1.6} />
+      <Path d="M26 4h6l-2 10h-6z" fill={earned ? '#1EE4E1' : 'transparent'} stroke={metal} strokeWidth={1.6} />
+      <Circle cx="24" cy="30" r="12" fill={earned ? 'rgba(255,214,10,0.18)' : 'transparent'} stroke={metal} strokeWidth={2} />
+      <Circle cx="24" cy="30" r="6" fill="none" stroke={metal} strokeWidth={1.4} />
+    </Svg>
+  );
+}
+
+function requirement(id: string, language: 'en' | 'de'): string {
+  const copy: Record<string, [string, string]> = {
+    first_workout: ['1 session', '1 Einheit'],
+    ten_workouts: ['10 sessions', '10 Einheiten'],
+    twenty_five: ['25 sessions', '25 Einheiten'],
+    fifty: ['50 sessions', '50 Einheiten'],
+    first_pr: ['1 PR', '1 PR'],
+    five_prs: ['5 PRs', '5 PRs'],
+    streak_3: ['3 days', '3 Tage'],
+    streak_7: ['7 days', '7 Tage'],
+    streak_14: ['14 days', '14 Tage'],
+    streak_30: ['30 days', '30 Tage'],
+    weigh_in: ['1 weigh-in', '1 Wiegen'],
+    five_weigh: ['5 weigh-ins', '5 Wiegungen'],
+    photo: ['1 photo', '1 Foto'],
+    checkin: ['1 check-in', '1 Check-in'],
+    seven_checkins: ['7 check-ins', '7 Check-ins'],
+    log_7: ['7 food days', '7 Esstage'],
+    target_3: ['3 days on target', '3 Tage im Ziel'],
+    target_7: ['7 days on target', '7 Tage im Ziel'],
+    volume_10k: ['10,000 kg', '10.000 kg'],
+    volume_50k: ['50,000 kg', '50.000 kg'],
+    three_muscles: ['3 muscles', '3 Muskeln'],
+    routine: ['1 routine', '1 Plan'],
+    custom: ['1 custom exercise', '1 eigene Übung'],
+    tape: ['1 measurement', '1 Maß'],
+    ready_80: ['Readiness 80', 'Bereitschaft 80'],
+    sets_100: ['100 sets', '100 Sätze'],
+    sets_500: ['500 sets', '500 Sätze'],
+    comeback: ['Train after a week off', 'Training nach einer Woche'],
+    workouts_5: ['5 sessions', '5 Einheiten'],
+    photos_4: ['4 photos', '4 Fotos'],
+  };
+  const pair = copy[id] ?? ['Keep going', 'Weiter'];
+  return language === 'de' ? pair[1] : pair[0];
 }
 
 async function loadScore(target: number): Promise<{ score: ReturnType<typeof unoRepScore>; stats: BadgeStats; already: string[] }> {

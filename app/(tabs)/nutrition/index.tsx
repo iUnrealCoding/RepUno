@@ -23,7 +23,7 @@ import { ActivityRings, GlowRing } from '@/ui/glow-ring';
 import { Icon } from '@/ui/icon';
 import { PressableScale } from '@/ui/pressable';
 import { AppText } from '@/ui/text';
-import { colors, rings, space } from '@/ui/theme';
+import { colors, rings, space, tabClearance } from '@/ui/theme';
 
 export default function TodayScreen() {
   const { t, language, date, shiftDate, profile, revision, refresh, foodKind } = useApp();
@@ -98,7 +98,7 @@ export default function TodayScreen() {
     <>
       <ScrollView
         contentInsetAdjustmentBehavior="automatic"
-        contentContainerStyle={{ paddingHorizontal: space.md, paddingBottom: 160, gap: space.md }}
+        contentContainerStyle={{ paddingHorizontal: space.md, paddingBottom: tabClearance, gap: space.md }}
       >
         <DisplayHeader title={title} date={formatDay(date, language)} />
         {foodKind === 'sample' && process.env.EXPO_OS !== 'web' ? (

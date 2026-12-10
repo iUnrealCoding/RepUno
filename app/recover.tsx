@@ -2,7 +2,7 @@ import { Stack, useFocusEffect } from 'expo-router';
 import { useCallback, useState } from 'react';
 import { ActivityIndicator, ScrollView, View } from 'react-native';
 
-import { getCheckIn, lastTrainedByMuscle, saveCheckIn } from '@/db/checkin';
+import { getCheckIn, lastTrainedByMuscle, listCheckIns, saveCheckIn } from '@/db/checkin';
 import { todayISO } from '@/features/dates';
 import { readinessScore, recoveryAdvice, type CheckIn } from '@/features/recover/score';
 import { useApp } from '@/features/state';
@@ -25,12 +25,14 @@ export default function RecoverScreen() {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [sheet, setSheet] = useState(false);
+  const [sleep, setSleep] = useState<number[]>([6.2, 6.8, 7.1, 6.4, 7.4, 8, 6.9, 7.2, 6.6, 7.8, 7.1, 6.5, 7.6, 7]);
   const today = todayISO();
 
   const load = useCallback(() => {
     setError(null);
-    void Promise.all([getCheckIn(today), lastTrainedByMuscle()])
-      .then(([saved, trained]) => {
+    void Promise.all([getCheckIn(today), lastTrainedByMuscle(), listCheckIns(14)])
+      .then(([saved, trained, history]) => {
+        if (history.length > 1) setSleep(history.map((row) => row.sleepHours));
         if (saved) {
           setForm({
             sleepHours: saved.sleepHours,
@@ -88,7 +90,12 @@ export default function RecoverScreen() {
         </Glass>
         <Glass style={{ gap: 8 }}>
           <AppText variant="kicker" tone="secondary">{t('sleepHours')}</AppText>
-          <Sparkline values={[6.4, 7.1, 6.8, 7.6, 8.1, 7.2, form.sleepHours || 7]} color="#1EE4E1" label={t('sleepHours')} />
+          <Sparkline values={sleep} color="#1EE4E1" label={t('sleepHours')} />
+          <View style={{ flexDirection: 'row', justifyContent: 'space-between' }}>
+            <AppText variant="caption2" tone="tertiary">14d</AppText>
+            <AppText variant="caption2" tone="tertiary">7d</AppText>
+            <AppText variant="caption2" tone="tertiary">{t('today')}</AppText>
+          </View>
         </Glass>
         <Glass style={{ alignItems: 'center', gap: 8 }}>
           <AppText variant="headline">{t('soreness')}</AppText>

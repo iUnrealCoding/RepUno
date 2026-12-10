@@ -11,7 +11,7 @@ import { MuscleMap } from '@/ui/muscle-map';
 import { PressableScale } from '@/ui/pressable';
 import { EmptyState } from '@/ui/system';
 import { AppText } from '@/ui/text';
-import { space } from '@/ui/theme';
+import { space, tabClearance } from '@/ui/theme';
 
 export default function TrainScreen() {
   const { t } = useApp();
@@ -42,12 +42,12 @@ export default function TrainScreen() {
     <>
       <ScrollView
         contentInsetAdjustmentBehavior="automatic"
-        contentContainerStyle={{ paddingHorizontal: space.md, paddingBottom: 160, gap: space.md }}
+        contentContainerStyle={{ paddingHorizontal: space.md, paddingBottom: tabClearance, gap: space.md }}
       >
         <DisplayHeader title={t('train')} date={t('programs')} />
         <MeshBackdrop>
           <View style={{ flexDirection: 'row', alignItems: 'center', gap: space.md }}>
-          <MuscleMap />
+          <MuscleMap mini />
           <View style={{ flex: 1, gap: space.sm }}>
             <AppText variant="kicker" style={{ color: 'rgba(255,255,255,0.72)' }}>{t('train')}</AppText>
             <AppText variant="title2" style={{ color: '#FFFFFF' }}>{t('programs')}</AppText>

@@ -29,7 +29,7 @@ export default function TrainerScreen() {
   if (auth.role !== 'trainer' && auth.role !== 'admin' && Platform.OS !== 'web') {
     return (
       <>
-        <Stack.Title large>{t('trainer')}</Stack.Title>
+        <Stack.Screen options={{ headerLargeTitle: false, title: '' }} />
         <AppText variant="body" style={{ padding: space.md }}>{t('trainerDenied')}</AppText>
       </>
     );
@@ -37,7 +37,7 @@ export default function TrainerScreen() {
 
   return (
     <>
-      <Stack.Title large>{t('trainer')}</Stack.Title>
+      <Stack.Screen options={{ headerLargeTitle: false, title: '' }} />
       <ScrollView contentInsetAdjustmentBehavior="automatic" keyboardShouldPersistTaps="handled" contentContainerStyle={{ paddingHorizontal: space.md, paddingBottom: space.xxl, gap: space.md }}>
         <HeroBanner kicker={t('trainer')} title={t('trainer')} detail={t('assignProgram')} />
         {clients.length === 0 ? (

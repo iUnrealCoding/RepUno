@@ -143,7 +143,17 @@ export default function AmountScreen() {
 
   return (
     <>
-      <Stack.Title large>{active?.name ?? t('amount')}</Stack.Title>
+      <Stack.Screen
+        options={{
+          title: active?.name ?? t('amount'),
+          headerLargeTitle: true,
+          headerRight: () => (
+            <PressableScale haptic="selection" accessibilityLabel={favourite ? t('unfavourite') : t('favourite')} onPress={() => void toggleFav()}>
+              <AppText variant="title2" tone="accent">{favourite ? '♥' : '♡'}</AppText>
+            </PressableScale>
+          ),
+        }}
+      />
       <ScrollView
         contentInsetAdjustmentBehavior="automatic"
         keyboardShouldPersistTaps="handled"
@@ -154,12 +164,6 @@ export default function AmountScreen() {
             {active.brand}
           </AppText>
         ) : null}
-        <PressableScale haptic="success" onPress={() => void toggleFav()}>
-          <AppText variant="body" tone="accent">
-            {favourite ? t('unfavourite') : t('favourite')}
-          </AppText>
-        </PressableScale>
-
         {showSwitch ? (
           <View style={{ flexDirection: 'row', gap: 8 }}>
             <Chip label={t('raw')} selected={cook === 'raw'} onPress={() => raws[0] && void selectFood(raws[0])} />

@@ -18,7 +18,7 @@ import { MealGlyph } from '@/ui/glyphs';
 import { PressableScale } from '@/ui/pressable';
 import { EmptyState, Skeleton } from '@/ui/system';
 import { AppText } from '@/ui/text';
-import { rings, space } from '@/ui/theme';
+import { rings, space, tabClearance } from '@/ui/theme';
 
 type Dash = {
   kcal: number;
@@ -71,7 +71,7 @@ export default function HomeScreen() {
       <ScrollView
         contentInsetAdjustmentBehavior="automatic"
         refreshControl={<RefreshControl refreshing={loading && data != null} onRefresh={load} tintColor={rings.calories} />}
-        contentContainerStyle={{ paddingHorizontal: space.md, paddingBottom: 160, gap: 12 }}
+        contentContainerStyle={{ paddingHorizontal: space.md, paddingBottom: tabClearance, gap: 12 }}
       >
         <DisplayHeader title={t('home')} date={formatDay(todayISO(), language)} />
         {loading && !data ? <Skeleton height={280} /> : null}

@@ -16,12 +16,12 @@ import { AppText } from '@/ui/text';
 import { space } from '@/ui/theme';
 
 export default function WorkoutDetailScreen() {
-  const { id, celebrate } = useLocalSearchParams<{ id?: string; celebrate?: string }>();
+  const { id } = useLocalSearchParams<{ id?: string }>();
   const { t, language } = useApp();
   const [workout, setWorkout] = useState<TrainWorkout | null>(null);
   const [sets, setSets] = useState<TrainSet[]>([]);
   const [custom, setCustom] = useState<CustomExercise[]>([]);
-  const [prs, setPrs] = useState<{ exerciseKey: string; e1rm: number }[]>([]);
+  const [prs, setPrs] = useState<{ exerciseKey: string; e1rm: number; delta: number | null }[]>([]);
 
   useEffect(() => {
     const workoutId = Number(id);
@@ -53,11 +53,11 @@ export default function WorkoutDetailScreen() {
         contentInsetAdjustmentBehavior="automatic"
         contentContainerStyle={{ paddingHorizontal: space.md, paddingBottom: space.xxl, gap: space.lg }}
       >
-        {celebrate === '1' ? <Burst /> : null}
         <MeshBackdrop>
+          <Burst />
           <AppText variant="kicker" style={{ color: 'rgba(255,255,255,0.72)' }}>{when}</AppText>
-          <AppText variant="largeTitle" style={{ color: '#FFFFFF' }}>{workout.name ?? t('train')}</AppText>
-          <AppText variant="footnote" style={{ color: 'rgba(255,255,255,0.78)' }}>{t('history')}</AppText>
+          <AppText variant="largeTitle" style={{ color: '#FFFFFF' }}>{t('greatSession')}</AppText>
+          <AppText variant="title3" style={{ color: '#FFFFFF' }}>{workout.name ?? t('train')}</AppText>
         </MeshBackdrop>
         <View style={{ flexDirection: 'row', gap: 8 }}>
           <Glass style={{ flex: 1 }}>
@@ -74,25 +74,34 @@ export default function WorkoutDetailScreen() {
             <AppText variant="title2">{clock(duration)}</AppText>
           </Glass>
         </View>
-        <Glass style={{ alignItems: 'center' }}>
-          <MuscleMap heat={heat} compact />
-        </Glass>
         <Glass>
-          <AppText variant="footnote" tone="secondary">
-            {t('prs')}
-          </AppText>
+          <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
+            <View style={{ flex: 1, gap: 4 }}>
+              <AppText variant="headline">{t('train')}</AppText>
+              <AppText variant="footnote" tone="secondary">{keys.map((key) => exerciseTitle(key, custom, language)).join(' · ')}</AppText>
+            </View>
+            <MuscleMap mini heat={heat} />
+          </View>
+        </Glass>
+        <View style={{ gap: 8 }}>
+          <AppText variant="headline">{t('prs')}</AppText>
           {prs.length === 0 ? (
-            <AppText variant="body" tone="tertiary">
-              {t('noPrs')}
-            </AppText>
+            <AppText variant="body" tone="tertiary">{t('noPrs')}</AppText>
           ) : (
             prs.map((pr) => (
-              <AppText key={pr.exerciseKey} variant="body">
-                {exerciseTitle(pr.exerciseKey, custom, language)} · {formatNumber(pr.e1rm, 1, language)}
-              </AppText>
+              <Glass key={pr.exerciseKey}>
+                <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12 }}>
+                  <AppText variant="title2">🏆</AppText>
+                  <View style={{ flex: 1 }}>
+                    <AppText variant="headline">{exerciseTitle(pr.exerciseKey, custom, language)}</AppText>
+                    <AppText variant="footnote" tone="secondary">{formatNumber(pr.e1rm, 1, language)} kg</AppText>
+                  </View>
+                  <AppText variant="title3" tone="exercise">{pr.delta == null ? t('newPr') : `+${formatNumber(pr.delta, 1, language)}`}</AppText>
+                </View>
+              </Glass>
             ))
           )}
-        </Glass>
+        </View>
         {keys.map((key) => (
           <Glass key={key}>
             <AppText variant="headline">{exerciseTitle(key, custom, language)}</AppText>

@@ -279,6 +279,34 @@ export async function setFavourite(food: SavedFood, on: boolean): Promise<void> 
   );
 }
 
+export async function listFrequent(): Promise<SavedFood[]> {
+  const db = await userDatabase();
+  const rows = await db.getAllAsync<{ name: string; nutrients_json: string }>('SELECT name, nutrients_json FROM entries');
+  const grouped = new Map<string, { name: string; kcal: number; n: number }>();
+  for (const row of rows) {
+    const current = grouped.get(row.name) ?? { name: row.name, kcal: 0, n: 0 };
+    let kcal = 0;
+    try {
+      kcal = Number(JSON.parse(row.nutrients_json).kcal ?? 0);
+    } catch {
+      kcal = 0;
+    }
+    current.n += 1;
+    current.kcal += kcal;
+    grouped.set(row.name, current);
+  }
+  return [...grouped.values()]
+    .sort((a, b) => b.n - a.n)
+    .slice(0, 8)
+    .map((row) => ({
+      source: 'custom',
+      foodRef: row.name,
+      name: row.name,
+      brand: null,
+      kcalPer100: row.n > 0 ? Math.round(row.kcal / row.n) : null,
+    }));
+}
+
 export async function listRecents(): Promise<SavedFood[]> {
   const db = await userDatabase();
   const rows = await db.getAllAsync<{

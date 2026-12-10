@@ -35,15 +35,16 @@ export async function seedDemo(db: MemoryDatabase): Promise<void> {
         Date.now() - day * 86400000 + index,
       );
     }
-    if (day >= 0) {
-      await db.runAsync(
-        `INSERT INTO checkins (date, sleep_hours, sleep_quality, stress, energy, soreness_json, created_at) VALUES (?, ?, 4, 2, 4, ?, ?)`,
-        date,
-        7 + (day % 2),
-        JSON.stringify({ chest: day % 3 === 0 ? 2 : 0, quads: day % 2 }),
-        Date.now(),
-      );
-    }
+  }
+  for (let day = 13; day >= 0; day -= 1) {
+    const sleep = Math.round((6.1 + ((day * 5) % 7) * 0.28 + (day % 3) * 0.15) * 10) / 10;
+    await db.runAsync(
+      `INSERT INTO checkins (date, sleep_hours, sleep_quality, stress, energy, soreness_json, created_at) VALUES (?, ?, 4, 2, 4, ?, ?)`,
+      addDays(today, -day),
+      sleep,
+      JSON.stringify({ chest: day % 3 === 0 ? 2 : 0, quads: day % 2 }),
+      Date.now(),
+    );
   }
   const started = Date.now() - 86400000;
   await db.runAsync('INSERT INTO workouts (id, name, started_at, finished_at, routine_id) VALUES (1, ?, ?, ?, NULL)', 'Push', started, started + 50 * 60000);
@@ -65,6 +66,26 @@ export async function seedDemo(db: MemoryDatabase): Promise<void> {
     await db.runAsync('INSERT INTO body_weight (date, kg, created_at) VALUES (?, ?, ?)', addDays(today, -day), Math.round((65.2 + day * 0.055 + noise) * 10) / 10, Date.now());
   }
   await db.runAsync('INSERT INTO routines (id, name, created_at) VALUES (1, ?, ?)', 'Upper A', Date.now());
+  const older = Date.now() - 10 * 86400000;
+  await db.runAsync('INSERT INTO workouts (id, name, started_at, finished_at, routine_id) VALUES (3, ?, ?, ?, NULL)', 'Push', older, older + 42 * 60000);
+  await db.runAsync('INSERT INTO workout_exercises (workout_id, exercise_key, sort_order) VALUES (3, ?, 0)', 'bb-bench');
+  await db.runAsync('INSERT INTO workout_sets (workout_id, exercise_key, set_index, weight_kg, reps, rpe, warmup) VALUES (3, ?, 1, 40, 8, 7, 0)', 'bb-bench');
+  const legs = Date.now() - 4 * 86400000;
+  await db.runAsync('INSERT INTO workouts (id, name, started_at, finished_at, routine_id) VALUES (4, ?, ?, ?, NULL)', 'Legs', legs, legs + 46 * 60000);
+  await db.runAsync('INSERT INTO workout_exercises (workout_id, exercise_key, sort_order) VALUES (4, ?, 0)', 'squat');
+  await db.runAsync('INSERT INTO workout_sets (workout_id, exercise_key, set_index, weight_kg, reps, rpe, warmup) VALUES (4, ?, 1, 80, 5, 8, 0)', 'squat');
+  await db.runAsync(
+    `INSERT INTO recents (source, food_ref, name, brand, kcal_per_100, used_at) VALUES (?, ?, ?, NULL, ?, ?)`,
+    'custom', 'oats', 'Oats', 389, Date.now(),
+  );
+  await db.runAsync(
+    `INSERT INTO recents (source, food_ref, name, brand, kcal_per_100, used_at) VALUES (?, ?, ?, NULL, ?, ?)`,
+    'custom', 'chicken', 'Chicken breast', 165, Date.now() - 3600000,
+  );
+  await db.runAsync(
+    `INSERT INTO recents (source, food_ref, name, brand, kcal_per_100, used_at) VALUES (?, ?, ?, NULL, ?, ?)`,
+    'custom', 'yogurt', 'Yogurt', 61, Date.now() - 7200000,
+  );
   await db.runAsync('INSERT INTO water_logs (date, ml, created_at) VALUES (?, 750, ?)', today, Date.now());
   await db.runAsync('INSERT INTO progress_photos (date, path, created_at) VALUES (?, ?, ?)', addDays(today, -21), 'demo-a', Date.now());
   await db.runAsync('INSERT INTO progress_photos (date, path, created_at) VALUES (?, ?, ?)', today, 'demo-b', Date.now());

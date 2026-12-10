@@ -193,7 +193,7 @@ export default function OnboardingScreen() {
             <Glass style={{ flex: 1 }}><AppText variant="caption2" tone="accent">{t('fat')}</AppText><AppText variant="title3">{fat || parsed?.fatG} g</AppText></Glass>
           </View>
           <AppText variant="footnote" tone="secondary">
-            {t('targetsHint')}
+            {t('targetsReady')}
           </AppText>
           <BigField value={kcal} onChange={setKcal} suffix={t('kcal')} label={t('goalKcal')} />
           <BigField value={protein} onChange={setProtein} suffix="g" label={t('protein')} />

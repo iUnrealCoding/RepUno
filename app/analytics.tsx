@@ -56,7 +56,7 @@ export default function AnalyticsScreen() {
 
   return (
     <>
-      <Stack.Title large>{t('analytics')}</Stack.Title>
+      <Stack.Screen options={{ headerLargeTitle: false, title: '' }} />
       <ScrollView contentInsetAdjustmentBehavior="automatic" contentContainerStyle={{ paddingHorizontal: space.md, paddingBottom: space.xxl, gap: space.lg }}>
         <HeroBanner kicker={t('progress')} title={t('analytics')} detail={t('dashWeek')} />
         {loading ? <Skeleton height={180} /> : null}

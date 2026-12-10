@@ -34,7 +34,7 @@ export default function PlansScreen() {
   };
   return (
     <>
-      <Stack.Title large>{t('plans')}</Stack.Title>
+      <Stack.Screen options={{ headerLargeTitle: false, title: '' }} />
       <View style={{ flex: 1 }}>
       <ScrollView contentInsetAdjustmentBehavior="automatic" contentContainerStyle={{ paddingHorizontal: space.md, paddingBottom: insets.bottom + 120, gap: space.md }}>
         <View style={{ borderRadius: radius.card, overflow: 'hidden', minHeight: 168 }}>

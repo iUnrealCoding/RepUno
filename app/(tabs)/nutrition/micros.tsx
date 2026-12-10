@@ -12,11 +12,12 @@ import { epaDhaReference, referenceFor } from '@/features/nutrition/references';
 import { useApp } from '@/features/state';
 import { formatNumber } from '@/features/units/convert';
 import { DaySwitcher } from '@/ui/day-switcher';
+import { PressableScale } from '@/ui/pressable';
 import { Glass } from '@/ui/glass';
 import { HeroBanner } from '@/ui/hero';
 import { NutrientBar } from '@/ui/nutrient-bar';
 import { AppText } from '@/ui/text';
-import { colors, rings, space } from '@/ui/theme';
+import { colors, rings, space, tabClearance } from '@/ui/theme';
 
 const GROUP_KEY = {
   energy: 'groupEnergy',
@@ -30,6 +31,7 @@ const GROUP_KEY = {
 export default function NutritionScreen() {
   const { t, language, date, shiftDate, profile, revision } = useApp();
   const [entries, setEntries] = useState<Entry[]>([]);
+  const [showAll, setShowAll] = useState(false);
 
   useEffect(() => {
     let cancelled = false;
@@ -60,10 +62,10 @@ export default function NutritionScreen() {
 
   return (
     <>
-      <Stack.Title large>{t('micros')}</Stack.Title>
+      <Stack.Screen options={{ headerShown: false }} />
       <ScrollView
         contentInsetAdjustmentBehavior="automatic"
-        contentContainerStyle={{ paddingHorizontal: space.md, paddingBottom: space.xxl, gap: space.lg }}
+        contentContainerStyle={{ paddingHorizontal: space.md, paddingBottom: tabClearance, gap: space.lg }}
       >
         <HeroBanner kicker={t('nutrition')} title={t('micros')} detail={formatDay(date, language)} />
         <DaySwitcher
@@ -89,6 +91,7 @@ export default function NutritionScreen() {
                 {nutrientsInGroup(group).map((meta, index) => (
                   <NutrientRow
                     key={meta.key}
+                    showAll={showAll}
                     total={byKey.get(meta.key)}
                     label={language === 'de' ? meta.labelDe : meta.labelEn}
                     unit={meta.unit}
@@ -114,6 +117,9 @@ export default function NutritionScreen() {
             </View>
           ))
         )}
+        <PressableScale haptic="selection" accessibilityLabel={showAll ? t('hideEmpty') : t('showAll')} onPress={() => setShowAll((value) => !value)}>
+          <AppText variant="body" tone="accent">{showAll ? t('hideEmpty') : t('showAll')}</AppText>
+        </PressableScale>
         <AppText variant="caption1" tone="tertiary">
           {t('nutritionFoot')}
         </AppText>
@@ -126,6 +132,7 @@ export default function NutritionScreen() {
 }
 
 function NutrientRow({
+  showAll = true,
   total,
   label,
   unit,
@@ -147,9 +154,11 @@ function NutrientRow({
   divider: boolean;
   incompleteLabel: string;
   lowLabel: string;
+  showAll?: boolean;
 }) {
   const amount = total?.amount ?? 0;
   const known = (total?.foodsWithValue ?? 0) > 0;
+  if (!showAll && (!known || amount <= 0)) return null;
   const fraction = reference && reference.amount > 0 ? amount / reference.amount : 0;
   const over = reference?.kind === 'limit' && amount > reference.amount;
   return (

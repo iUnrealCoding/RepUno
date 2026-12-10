@@ -10,6 +10,26 @@ export type StoredCheckIn = {
   soreness: Record<string, number>;
 };
 
+export async function listCheckIns(limit = 14): Promise<StoredCheckIn[]> {
+  const db = await userDatabase();
+  const rows = await db.getAllAsync<{
+    date: string;
+    sleep_hours: number | null;
+    sleep_quality: number | null;
+    stress: number | null;
+    energy: number | null;
+    soreness_json: string;
+  }>('SELECT * FROM checkins ORDER BY date DESC LIMIT 14');
+  return rows.map((row) => ({
+    date: row.date,
+    sleepHours: row.sleep_hours ?? 0,
+    sleepQuality: row.sleep_quality ?? 3,
+    stress: row.stress ?? 3,
+    energy: row.energy ?? 3,
+    soreness: JSON.parse(row.soreness_json || '{}') as Record<string, number>,
+  })).reverse().slice(-limit);
+}
+
 export async function countCheckIns(): Promise<number> {
   const db = await userDatabase();
   const row = await db.getFirstAsync<{ n: number }>('SELECT COUNT(*) AS n FROM checkins');

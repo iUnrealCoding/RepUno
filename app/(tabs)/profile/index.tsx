@@ -11,7 +11,7 @@ import { DisplayHeader } from '@/ui/hero';
 import { Glass } from '@/ui/glass';
 import { PressableScale } from '@/ui/pressable';
 import { AppText } from '@/ui/text';
-import { radius, space } from '@/ui/theme';
+import { radius, space, tabClearance } from '@/ui/theme';
 import { useColors } from '@/ui/theme-context';
 
 export default function SettingsScreen() {
@@ -26,7 +26,7 @@ export default function SettingsScreen() {
     <>
       <ScrollView
         contentInsetAdjustmentBehavior="automatic"
-        contentContainerStyle={{ paddingHorizontal: space.md, paddingBottom: 160, gap: space.lg }}
+        contentContainerStyle={{ paddingHorizontal: space.md, paddingBottom: tabClearance, gap: space.lg }}
       >
         <DisplayHeader title={t('profile')} date={t('settings')} />
         <Glass>

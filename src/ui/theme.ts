@@ -113,6 +113,9 @@ export function withAlpha(hex: string, alpha: number): string {
   return `rgba(${r},${g},${b},${alpha})`;
 }
 
+/** Clears the floating tab bar and the live workout player. */
+export const tabClearance = 240;
+
 export const rings = {
   calories: colors.move,
   protein: colors.exercise,

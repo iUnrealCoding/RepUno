@@ -56,13 +56,13 @@ const DEFAULT_HEAT: Record<string, number> = {
   forearms: 0.22,
 };
 
-export function MuscleMap({ muscle, heat = DEFAULT_HEAT, compact = false }: { muscle?: string | null; heat?: Record<string, number>; compact?: boolean }) {
-  const width = compact ? 168 : 340;
-  const height = compact ? 220 : 250;
+export function MuscleMap({ muscle, heat = DEFAULT_HEAT, compact = false, mini = false }: { muscle?: string | null; heat?: Record<string, number>; compact?: boolean; mini?: boolean }) {
+  const width = mini ? 84 : compact ? 168 : 340;
+  const height = mini ? 110 : compact ? 220 : 250;
   return (
     <View accessibilityLabel="Muscle map" style={{ flexDirection: 'row', justifyContent: 'center', gap: 8 }}>
-      <Figure pieces={FRONT} heat={heat} focus={muscle} width={width / 2} height={height} label="Front" />
-      {compact ? null : <Figure pieces={BACK} heat={heat} focus={muscle} width={width / 2} height={height} label="Back" />}
+      <Figure pieces={FRONT} heat={heat} focus={muscle} width={mini ? width : width / 2} height={height} label={mini ? '' : 'Front'} />
+      {compact || mini ? null : <Figure pieces={BACK} heat={heat} focus={muscle} width={width / 2} height={height} label="Back" />}
     </View>
   );
 }
@@ -70,13 +70,13 @@ export function MuscleMap({ muscle, heat = DEFAULT_HEAT, compact = false }: { mu
 function Figure({ pieces, heat, focus, width, height, label }: { pieces: Piece[]; heat: Record<string, number>; focus?: string | null; width: number; height: number; label: string }) {
   return (
     <View style={{ alignItems: 'center', gap: 4 }}>
-      <Svg width={width} height={height - 16} viewBox="0 0 210 330">
+      <Svg width={width} height={label ? height - 16 : height} viewBox="0 0 210 330">
         <Path d="M105 18c16 0 26 12 24 26-2 12-12 18-20 20 22 6 40 22 44 46 6 28 2 48-8 66l8 8c6 18 2 40-8 70-6 20-8 40-4 58h-18c-2-16 0-34 4-50l-8-70c-2 20-6 48-10 70h-16c-4-22-8-50-10-70l-8 70c4 16 6 34 4 50H52c4-18 2-38-4-58-10-30-14-52-8-70l8-8c-10-18-14-38-8-66 4-24 22-40 44-46-8-2-18-8-20-20-2-14 8-26 24-26z" fill="#1A1A1C" stroke="#3A3A3C" strokeWidth={1.2} />
         {pieces.map((piece, index) => (
           <Path key={`${piece.id}-${index}`} d={piece.d} fill={fill(piece.id, heat, focus)} stroke="rgba(0,0,0,0.35)" strokeWidth={0.6} />
         ))}
       </Svg>
-      <AppText variant="caption2" tone="tertiary">{label}</AppText>
+      {label ? <AppText variant="caption2" tone="tertiary">{label}</AppText> : null}
     </View>
   );
 }

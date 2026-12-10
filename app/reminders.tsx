@@ -45,7 +45,7 @@ export default function RemindersScreen() {
 
   return (
     <>
-      <Stack.Title large>{t('reminders')}</Stack.Title>
+      <Stack.Screen options={{ headerLargeTitle: false, title: '' }} />
       <ScrollView contentInsetAdjustmentBehavior="automatic" contentContainerStyle={{ paddingHorizontal: space.md, paddingBottom: space.xxl, gap: space.md }}>
         <HeroBanner kicker={t('profile')} title={t('reminders')} detail={t('remindShort')} />
         {loading ? <ActivityIndicator color={colors.textSecondary} /> : null}

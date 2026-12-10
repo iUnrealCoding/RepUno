@@ -15,7 +15,7 @@ import { Glass } from '@/ui/glass';
 import { LineChart } from '@/ui/line-chart';
 import { PressableScale } from '@/ui/pressable';
 import { AppText } from '@/ui/text';
-import { colors, space } from '@/ui/theme';
+import { colors, space, tabClearance } from '@/ui/theme';
 
 export default function ProgressScreen() {
   const { t, language } = useApp();
@@ -119,7 +119,7 @@ export default function ProgressScreen() {
       <ScrollView
         contentInsetAdjustmentBehavior="automatic"
         keyboardShouldPersistTaps="handled"
-        contentContainerStyle={{ paddingHorizontal: space.md, paddingBottom: 160, gap: space.lg }}
+        contentContainerStyle={{ paddingHorizontal: space.md, paddingBottom: tabClearance, gap: space.lg }}
       >
         <DisplayHeader title={t('progress')} date={t('bodyWeight')} />
         {loading ? <ActivityIndicator color={colors.textSecondary} /> : null}

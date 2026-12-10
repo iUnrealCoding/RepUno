@@ -242,14 +242,14 @@ export async function exerciseHistory(exerciseKey: string): Promise<{ workoutId:
 export type WorkoutSummary = {
   volume: number;
   durationMs: number;
-  prs: { exerciseKey: string; e1rm: number }[];
+  prs: { exerciseKey: string; e1rm: number; delta: number | null }[];
 };
 
-export async function workoutPrs(workoutId: number): Promise<{ exerciseKey: string; e1rm: number }[]> {
+export async function workoutPrs(workoutId: number): Promise<{ exerciseKey: string; e1rm: number; delta: number | null }[]> {
   const workout = await getWorkout(workoutId);
   if (!workout) return [];
   const sets = await setsForWorkout(workoutId);
-  const prs: { exerciseKey: string; e1rm: number }[] = [];
+  const prs: { exerciseKey: string; e1rm: number; delta: number | null }[] = [];
   const seen = new Set<string>();
   for (const set of sets) {
     if (seen.has(set.exerciseKey)) continue;
@@ -259,7 +259,9 @@ export async function workoutPrs(workoutId: number): Promise<{ exerciseKey: stri
     );
     if (current <= 0) continue;
     const prior = await priorBest(set.exerciseKey, workout.startedAt);
-    if (prior == null || current > prior + 0.05) prs.push({ exerciseKey: set.exerciseKey, e1rm: current });
+    if (prior == null || current > prior + 0.05) {
+      prs.push({ exerciseKey: set.exerciseKey, e1rm: current, delta: prior == null ? null : Math.round((current - prior) * 10) / 10 });
+    }
   }
   return prs;
 }
@@ -277,17 +279,18 @@ export async function finishWorkout(workoutId: number): Promise<WorkoutSummary> 
 
 async function priorBest(exerciseKey: string, startedAt: number): Promise<number | null> {
   const db = await userDatabase();
-  const rows = await db.getAllAsync<{ weight_kg: number | null; reps: number | null; warmup: number }>(
-    `SELECT s.weight_kg AS weight_kg, s.reps AS reps, s.warmup AS warmup
-     FROM workout_sets s JOIN workouts w ON w.id = s.workout_id
-     WHERE s.exercise_key = ? AND w.finished_at IS NOT NULL AND w.started_at < ?`,
-    exerciseKey,
-    startedAt,
+  const workouts = await db.getAllAsync<{ id: number; started_at: number; finished_at: number | null }>(
+    'SELECT id, started_at, finished_at FROM workouts',
   );
   let best: number | null = null;
-  for (const row of rows) {
-    const estimate = e1rm(row.weight_kg, row.reps, row.warmup === 1);
-    if (estimate != null && (best == null || estimate > best)) best = estimate;
+  for (const workout of workouts) {
+    if (workout.finished_at == null || Number(workout.started_at) >= startedAt) continue;
+    const logged = await setsForWorkout(workout.id);
+    for (const set of logged) {
+      if (set.exerciseKey !== exerciseKey) continue;
+      const estimate = e1rm(set.weightKg, set.reps, set.warmup);
+      if (estimate != null && (best == null || estimate > best)) best = estimate;
+    }
   }
   return best;
 }
